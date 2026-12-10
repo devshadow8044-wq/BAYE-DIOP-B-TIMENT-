@@ -5,106 +5,160 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Réactions de Noël pour chaîne WhatsApp</title>
 <link rel="icon" href="logo.svg">
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--night:#0A1A15;--pine:#14382B;--berry:#E5384F;--snow:#F7F4EE;--gold:#E8B84A;--mute:#A9BDB3}
+:root{--night:#0A1A15;--pine:#14382B;--line:#2A5A47;--berry:#E5384F;--snow:#F7F4EE;--gold:#E8B84A;--mute:#A9BDB3}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--night);color:var(--snow);font:400 16px/1.6 Nunito,system-ui,sans-serif;display:flex;justify-content:center;padding:24px 16px 48px;overflow-x:hidden}
-main{width:100%;max-width:460px;position:relative;z-index:1}
-header{text-align:center;margin-bottom:20px}
-header img{width:84px;height:84px}
-h1{font:700 2.1rem/1.1 "Mountains of Christmas",Georgia,serif;margin:8px 0 4px;color:var(--gold)}
+body{margin:0;min-height:100vh;background:var(--night);color:var(--snow);font:400 16px/1.6 Nunito,system-ui,sans-serif;display:flex;justify-content:center;padding:44px 14px 56px;overflow-x:hidden}
+main{width:100%;max-width:480px;position:relative;z-index:1}
+.garland{position:fixed;top:0;left:0;right:0;height:34px;z-index:3;display:flex;justify-content:space-around;pointer-events:none;background:linear-gradient(var(--night) 60%,transparent)}
+.garland::before{content:"";position:absolute;top:7px;left:0;right:0;height:2px;background:var(--line)}
+.garland i{width:11px;height:15px;margin-top:9px;border-radius:50% 50% 50% 50%/55% 55% 45% 45%;animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.fly{position:fixed;top:46px;left:-140px;font-size:2rem;z-index:1;pointer-events:none;white-space:nowrap;animation:fly 18s linear 2s infinite}
+@keyframes fly{to{transform:translateX(calc(100vw + 280px))}}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.snow i{position:absolute;top:-20px;color:#fff;opacity:.7;font-style:normal;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+header{text-align:center;margin-bottom:18px}
+.santa{width:150px;height:174px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.wave{transform-origin:88px 98px;animation:wave .9s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.pom{transform-origin:66px 38px;animation:sway 1.6s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+.eye{transform-origin:center;transform-box:fill-box;animation:eye 4s infinite}
+@keyframes eye{94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+h1{font:700 2.3rem/1.1 "Mountains of Christmas",Georgia,serif;margin:0 0 6px;color:var(--gold)}
 header p{margin:0;color:var(--mute)}
-section{background:var(--pine);border:1px solid #2A5A47;border-radius:16px;padding:20px;margin-bottom:16px}
-label,.lab{display:block;font-weight:700;margin:0 0 6px}
-input{width:100%;padding:12px;border-radius:10px;border:1px solid #3B6B58;background:var(--night);color:var(--snow);font:inherit}
+section{background:var(--pine);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+h2{display:flex;align-items:center;gap:10px;font:700 1.45rem "Mountains of Christmas",Georgia,serif;margin:0 0 12px;color:var(--gold)}
+h2 b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--berry);color:#fff;font:800 .95rem Nunito,sans-serif}
+.pill{margin-left:auto;font:700 .8rem Nunito,sans-serif;color:var(--snow);background:var(--night);border:1px solid var(--line);border-radius:99px;padding:3px 10px;display:flex;align-items:center;gap:6px}
+.pill i{width:8px;height:8px;border-radius:50%;background:#FF9AA6}.pill.on i{background:#6EE7A0}
+label,.lab{display:block;font-weight:800;margin:0 0 6px}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #3B6B58;background:var(--night);color:var(--snow);font:inherit}
 input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .field{margin-bottom:16px}
-.count{display:flex;gap:8px}
-.count button{width:48px;font-size:1.4rem}
-.count input{text-align:center}
-button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #3B6B58;background:var(--night);color:var(--snow);padding:10px 14px}
-.emojis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.emojis button{font-size:1.6rem;padding:8px 0}
-.emojis button[aria-checked=true]{border-color:var(--gold);background:#3A2F10;box-shadow:0 0 0 2px var(--gold)}
-.go{width:100%;background:var(--berry);border-color:var(--berry);font-weight:700;padding:14px;font-size:1.05rem}
-.go:disabled{opacity:.6;cursor:wait}
-.msg{margin:12px 0 0;min-height:1.5em;font-weight:700}
-.ok{color:#8FE3B0}.err{color:#FF9AA6}
-h2{font:700 1.4rem "Mountains of Christmas",Georgia,serif;margin:0 0 12px;color:var(--gold)}
 .small{color:var(--mute);font-size:.9rem;margin:0 0 12px}
-.row{display:flex;gap:8px}.row input{flex:1}
-.snow{position:fixed;inset:0;pointer-events:none;z-index:0}
-.snow i{position:absolute;top:-10px;color:#fff;opacity:.7;animation:fall linear infinite}
-@keyframes fall{to{transform:translateY(105vh)}}
-@media(prefers-reduced-motion:reduce){.snow{display:none}}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid #3B6B58;background:var(--night);color:var(--snow);padding:10px 14px}
+.row{display:flex;gap:8px}.row input{flex:1;min-width:0}
+.pairbtn{background:var(--berry);border-color:var(--berry);font-weight:800;white-space:nowrap}
+.code{display:none;margin-top:14px;text-align:center;border:2px dashed var(--gold);border-radius:14px;padding:12px;background:var(--night)}
+.code.show{display:block}
+.code strong{display:block;font:800 2rem/1.2 ui-monospace,Menlo,monospace;letter-spacing:.15em;color:var(--gold)}
+.code button{margin-top:8px;padding:6px 12px}
+.count{display:flex;gap:8px}.count button{width:48px;font-size:1.4rem}.count input{text-align:center}
+.sel{display:flex;flex-wrap:wrap;gap:6px;min-height:38px;margin-bottom:8px;padding:6px;border-radius:12px;background:var(--night);border:1px solid var(--line)}
+.sel span{font-size:1.2rem;padding:0 6px;border-radius:8px;background:#3A2F10;border:1px solid var(--gold)}
+.sel em{color:var(--mute);font-style:normal;font-size:.9rem;padding:3px 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;max-height:164px;overflow-y:auto;padding:4px;border-radius:12px;border:1px solid var(--line);background:#0E2A20}
+.grid button{font-size:1.25rem;line-height:1;height:38px;padding:0;border-color:transparent;background:transparent}
+.grid button[aria-pressed=true]{background:#3A2F10;border-color:var(--gold)}
+.go{width:100%;background:var(--berry);border-color:var(--berry);font-weight:800;padding:14px;font-size:1.05rem}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{margin:10px 0 0;min-height:1.4em;font-weight:700}.ok{color:#8FE3B0}.err{color:#FF9AA6}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.snow,.fly{display:none}}
 </style>
 </head>
 <body>
-<div class="snow" aria-hidden="true" id="snow"></div>
+<div class="garland" id="garland" aria-hidden="true"></div>
+<div class="fly" aria-hidden="true">🦌🦌🛷</div>
+<div class="snow" id="snow" aria-hidden="true"></div>
 <main>
 <header>
-<img src="logo.svg" alt="Logo réactions Noël">
+<svg class="santa" viewBox="0 0 120 140" role="img" aria-label="Père Noël qui salue">
+<path d="M18 140c0-38 14-54 42-54s42 16 42 54z" fill="#D63B4E"/>
+<rect x="20" y="118" width="80" height="9" fill="#1b1b1b"/><rect x="52" y="115" width="16" height="15" rx="2" fill="#E8B84A"/>
+<g class="wave"><path d="M88 98c14-4 22-18 20-34" stroke="#D63B4E" stroke-width="13" stroke-linecap="round" fill="none"/><circle cx="108" cy="60" r="8.5" fill="#fff"/></g>
+<circle cx="60" cy="58" r="26" fill="#F6C9A0"/>
+<path d="M33 60c0 34 13 42 27 42s27-8 27-42c-8 10-18 13-27 13s-19-3-27-13z" fill="#fff"/>
+<ellipse cx="49" cy="68" rx="11" ry="6" fill="#fff"/><ellipse cx="71" cy="68" rx="11" ry="6" fill="#fff"/>
+<circle cx="60" cy="63" r="5.5" fill="#F0A08A"/>
+<circle class="eye" cx="50" cy="52" r="2.6" fill="#222"/><circle class="eye" cx="70" cy="52" r="2.6" fill="#222"/>
+<path d="M32 44C32 22 48 11 68 13c11 2 21 11 21 31z" fill="#D63B4E"/>
+<rect x="29" y="39" width="62" height="12" rx="6" fill="#fff"/>
+<g class="pom"><circle cx="70" cy="11" r="7.5" fill="#fff"/></g>
+</svg>
 <h1>Réactions de Noël</h1>
 <p>Envoie des réactions sur une publication de chaîne WhatsApp.</p>
 </header>
 
 <section>
-<div class="field"><label for="link">Lien de la publication</label>
-<input id="link" inputmode="url" placeholder="https://whatsapp.com/channel/…/123"></div>
-<div class="field"><label for="count">Nombre de réactions</label>
-<div class="count"><button type="button" id="minus" aria-label="Moins">−</button>
-<input id="count" type="number" min="1" max="100" value="10">
-<button type="button" id="plus" aria-label="Plus">+</button></div></div>
-<div class="field"><span class="lab" id="elab">Emoji</span>
-<div class="emojis" role="radiogroup" aria-labelledby="elab" id="emojis"></div></div>
-<button class="go" id="send">Envoyer les réactions</button>
-<p class="msg" id="msg" aria-live="polite"></p>
-<p class="small" id="status"></p>
+<h2><b>1</b>Connecter un numéro<span class="pill" id="pill"><i></i><span id="status">…</span></span></h2>
+<p class="small">Entre ton numéro avec l'indicatif, sans +. Tu reçois un code à saisir dans WhatsApp.</p>
+<div class="row"><input id="num" inputmode="numeric" autocomplete="tel" placeholder="22507000000" aria-label="Numéro WhatsApp"><button class="pairbtn" id="pair">Obtenir le code</button></div>
+<div class="code" id="code" aria-live="polite"><span class="small">Dans WhatsApp : Appareils connectés › Lier avec le numéro de téléphone</span><strong id="codetxt"></strong><button id="copy">Copier le code</button></div>
+<p class="msg" id="pmsg" aria-live="polite"></p>
 </section>
 
 <section>
-<h2>Connecter un numéro</h2>
-<p class="small">Chaque numéro connecté envoie une réaction. Indicatif inclus, sans +.</p>
-<div class="row"><input id="num" inputmode="numeric" placeholder="22507000000"><button id="pair">Obtenir le code</button></div>
-<p class="msg" id="pmsg" aria-live="polite"></p>
+<h2><b>2</b>Envoyer les réactions</h2>
+<div class="field"><label for="link">Lien de la publication</label>
+<input id="link" inputmode="url" placeholder="https://whatsapp.com/channel/…/123"></div>
+<div class="field"><label for="count">Nombre de réactions</label>
+<div class="count"><button type="button" id="minus" aria-label="Moins">−</button><input id="count" type="number" min="1" max="100" value="10"><button type="button" id="plus" aria-label="Plus">+</button></div></div>
+<div class="field"><span class="lab">Emojis (choisis-en plusieurs)</span>
+<div class="sel" id="sel" aria-live="polite"></div>
+<div class="grid" id="grid"></div>
+<div class="row" style="margin-top:8px"><input id="own" placeholder="Autre emoji : colle-le ici" aria-label="Autre emoji"><button id="add">Ajouter</button></div></div>
+<button class="go" id="send">Envoyer les réactions</button>
+<p class="msg" id="msg" aria-live="polite"></p>
 </section>
 </main>
 <script src="config.js"></script>
 <script>
 const API=(window.API_URL||"").replace(/\/$/,""),$=s=>document.querySelector(s);
-let emoji="❤️";
-["❤️","👍","😂","😮","😢","🙏","🔥","🎄","🎅","🎁"].forEach(e=>{
-  const b=document.createElement("button");b.type="button";b.textContent=e;b.setAttribute("role","radio");
-  b.setAttribute("aria-checked",e===emoji);b.setAttribute("aria-label","Réaction "+e);
-  b.onclick=()=>{emoji=e;document.querySelectorAll("#emojis button").forEach(x=>x.setAttribute("aria-checked",x===b))};
-  $("#emojis").append(b)});
+const LIST="❤️ 👍 😂 😮 😢 🙏 🔥 😑 😍 😭 😡 🥶 😎 🤩 🥳 🤡 💀 😴 🤔 😅 🫡 🫶 💯 ✅ ❌ 🎉 👏 💪 👎 🙌 💙 💚 💛 🧡 💜 🖤 🎄 🎅 🎁 ⛄ ❄️ 🔔 🌟 🦌 🍪 🥂 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟".split(" ");
+const sel=new Set(["❤️"]);
+function drawSel(){const s=$("#sel");s.innerHTML="";
+  if(!sel.size){s.innerHTML="<em>Aucun emoji choisi</em>";return}
+  sel.forEach(e=>{const x=document.createElement("span");x.textContent=e;s.append(x)});
+  document.querySelectorAll("#grid button").forEach(b=>b.setAttribute("aria-pressed",sel.has(b.textContent)))}
+LIST.forEach(e=>{const b=document.createElement("button");b.type="button";b.textContent=e;b.setAttribute("aria-label","Réaction "+e);
+  b.onclick=()=>{sel.has(e)?sel.delete(e):sel.add(e);drawSel()};$("#grid").append(b)});
+$("#add").onclick=()=>{
+  const g=[...new Intl.Segmenter().segment($("#own").value)].map(x=>x.segment).filter(x=>/\p{Extended_Pictographic}|\u20E3/u.test(x));
+  if(!g.length)return say($("#msg"),"Colle un emoji dans le champ.",0);
+  g.forEach(e=>sel.add(e));$("#own").value="";say($("#msg"),"",1);drawSel()};
+drawSel();
 const cnt=$("#count"),clamp=v=>Math.max(1,Math.min(100,v||1));
-$("#minus").onclick=()=>cnt.value=clamp(+cnt.value-1);
-$("#plus").onclick=()=>cnt.value=clamp(+cnt.value+1);
+$("#minus").onclick=()=>cnt.value=clamp(+cnt.value-1);$("#plus").onclick=()=>cnt.value=clamp(+cnt.value+1);
 function say(el,t,ok){el.textContent=t;el.className="msg "+(ok?"ok":"err")}
-async function call(path,body){
-  const r=await fetch(API+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Erreur du serveur.");return d}
+async function call(path,body,ms=60000){
+  if(!API||API.includes("TON-SERVEUR"))throw new Error("Serveur non configuré : remplace l'adresse dans config.js.");
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(API+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:c.signal});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Erreur du serveur ("+r.status+").");return d}
+  catch(e){throw new Error(e.name==="AbortError"?"Le serveur met trop de temps à répondre. Réessaie.":e instanceof TypeError?"Serveur injoignable. Vérifie l'adresse dans config.js.":e.message)}
+  finally{clearTimeout(t)}}
+let last=0,waiting=false;
+async function refresh(){try{const d=await call("/api/status",null,15000);
+  $("#status").textContent=d.connected+" connecté(s)";$("#pill").classList.toggle("on",d.connected>0);
+  if(waiting&&d.connected>last){waiting=false;say($("#pmsg"),"Numéro connecté ✅",1);$("#code").classList.remove("show")}
+  last=d.connected}catch{$("#status").textContent="hors ligne";$("#pill").classList.remove("on")}}
+$("#pair").onclick=async()=>{
+  const number=$("#num").value.replace(/\D/g,""),b=$("#pair");
+  if(number.length<8)return say($("#pmsg"),"Entre un numéro valide avec l'indicatif.",0);
+  b.disabled=true;$("#code").classList.remove("show");say($("#pmsg"),"Génération du code…",1);
+  try{const d=await call("/api/pair",{number});
+    $("#codetxt").textContent=d.code.replace(/(.{4})(?=.)/,"$1-");$("#code").classList.add("show");
+    say($("#pmsg"),"Saisis ce code dans WhatsApp dans les 60 secondes.",1);waiting=true}
+  catch(e){say($("#pmsg"),e.message,0)}b.disabled=false};
+$("#copy").onclick=()=>navigator.clipboard?.writeText($("#codetxt").textContent.replace("-","")).then(()=>$("#copy").textContent="Copié ✓");
 $("#send").onclick=async()=>{
   const link=$("#link").value.trim(),b=$("#send");
   if(!/channel\/[\w-]+\/\d+/.test(link))return say($("#msg"),"Colle le lien d'une publication : whatsapp.com/channel/…/123",0);
+  if(!sel.size)return say($("#msg"),"Choisis au moins un emoji.",0);
   b.disabled=true;say($("#msg"),"Envoi en cours…",1);
-  try{const d=await call("/api/react",{link,emoji,count:clamp(+cnt.value)});
+  try{const d=await call("/api/react",{link,emojis:[...sel],count:clamp(+cnt.value)},300000);
     say($("#msg"),`${d.sent} réaction(s) envoyée(s)`+(d.failed?`, ${d.failed} échec(s)`:"")+`. Numéros disponibles : ${d.available}.`,1)}
   catch(e){say($("#msg"),e.message,0)}b.disabled=false};
-$("#pair").onclick=async()=>{
-  const number=$("#num").value.replace(/\D/g,"");
-  if(number.length<8)return say($("#pmsg"),"Entre un numéro valide avec indicatif.",0);
-  say($("#pmsg"),"Génération du code…",1);
-  try{const d=await call("/api/pair",{number});
-    say($("#pmsg"),"Code : "+d.code+" — saisis-le dans WhatsApp > Appareils connectés > Lier avec le numéro.",1)}
-  catch(e){say($("#pmsg"),e.message,0)}};
-call("/api/status").then(d=>$("#status").textContent=d.connected+" numéro(s) connecté(s)").catch(()=>$("#status").textContent="Serveur injoignable : vérifie config.js.");
-if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
-  for(let i=0;i<28;i++){const s=document.createElement("i");s.textContent="❄";
-    s.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*14}s`;
-    $("#snow").append(s)}}
+refresh();setInterval(refresh,5000);
+const cols=["#E5384F","#E8B84A","#6EE7A0","#6AB7FF"];
+for(let i=0;i<14;i++){const l=document.createElement("i");l.style.background=cols[i%4];l.style.animationDelay=(i%4)*.45+"s";$("#garland").append(l)}
+for(let i=0;i<26;i++){const s=document.createElement("i");s.textContent="❄";
+  s.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*14}s`;$("#snow").append(s)}
 </script>
 </body>
 </html>
