@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réactions de Noël pour chaîne WhatsApp</title>
+<link rel="icon" href="logo.svg">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0A1A15;--pine:#14382B;--berry:#E5384F;--snow:#F7F4EE;--gold:#E8B84A;--mute:#A9BDB3}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--night);color:var(--snow);font:400 16px/1.6 Nunito,system-ui,sans-serif;display:flex;justify-content:center;padding:24px 16px 48px;overflow-x:hidden}
+main{width:100%;max-width:460px;position:relative;z-index:1}
+header{text-align:center;margin-bottom:20px}
+header img{width:84px;height:84px}
+h1{font:700 2.1rem/1.1 "Mountains of Christmas",Georgia,serif;margin:8px 0 4px;color:var(--gold)}
+header p{margin:0;color:var(--mute)}
+section{background:var(--pine);border:1px solid #2A5A47;border-radius:16px;padding:20px;margin-bottom:16px}
+label,.lab{display:block;font-weight:700;margin:0 0 6px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #3B6B58;background:var(--night);color:var(--snow);font:inherit}
+input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.field{margin-bottom:16px}
+.count{display:flex;gap:8px}
+.count button{width:48px;font-size:1.4rem}
+.count input{text-align:center}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #3B6B58;background:var(--night);color:var(--snow);padding:10px 14px}
+.emojis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.emojis button{font-size:1.6rem;padding:8px 0}
+.emojis button[aria-checked=true]{border-color:var(--gold);background:#3A2F10;box-shadow:0 0 0 2px var(--gold)}
+.go{width:100%;background:var(--berry);border-color:var(--berry);font-weight:700;padding:14px;font-size:1.05rem}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{margin:12px 0 0;min-height:1.5em;font-weight:700}
+.ok{color:#8FE3B0}.err{color:#FF9AA6}
+h2{font:700 1.4rem "Mountains of Christmas",Georgia,serif;margin:0 0 12px;color:var(--gold)}
+.small{color:var(--mute);font-size:.9rem;margin:0 0 12px}
+.row{display:flex;gap:8px}.row input{flex:1}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.snow i{position:absolute;top:-10px;color:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(105vh)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}}
+</style>
+</head>
+<body>
+<div class="snow" aria-hidden="true" id="snow"></div>
+<main>
+<header>
+<img src="logo.svg" alt="Logo réactions Noël">
+<h1>Réactions de Noël</h1>
+<p>Envoie des réactions sur une publication de chaîne WhatsApp.</p>
+</header>
+
+<section>
+<div class="field"><label for="link">Lien de la publication</label>
+<input id="link" inputmode="url" placeholder="https://whatsapp.com/channel/…/123"></div>
+<div class="field"><label for="count">Nombre de réactions</label>
+<div class="count"><button type="button" id="minus" aria-label="Moins">−</button>
+<input id="count" type="number" min="1" max="100" value="10">
+<button type="button" id="plus" aria-label="Plus">+</button></div></div>
+<div class="field"><span class="lab" id="elab">Emoji</span>
+<div class="emojis" role="radiogroup" aria-labelledby="elab" id="emojis"></div></div>
+<button class="go" id="send">Envoyer les réactions</button>
+<p class="msg" id="msg" aria-live="polite"></p>
+<p class="small" id="status"></p>
+</section>
+
+<section>
+<h2>Connecter un numéro</h2>
+<p class="small">Chaque numéro connecté envoie une réaction. Indicatif inclus, sans +.</p>
+<div class="row"><input id="num" inputmode="numeric" placeholder="22507000000"><button id="pair">Obtenir le code</button></div>
+<p class="msg" id="pmsg" aria-live="polite"></p>
+</section>
+</main>
+<script src="config.js"></script>
+<script>
+const API=(window.API_URL||"").replace(/\/$/,""),$=s=>document.querySelector(s);
+let emoji="❤️";
+["❤️","👍","😂","😮","😢","🙏","🔥","🎄","🎅","🎁"].forEach(e=>{
+  const b=document.createElement("button");b.type="button";b.textContent=e;b.setAttribute("role","radio");
+  b.setAttribute("aria-checked",e===emoji);b.setAttribute("aria-label","Réaction "+e);
+  b.onclick=()=>{emoji=e;document.querySelectorAll("#emojis button").forEach(x=>x.setAttribute("aria-checked",x===b))};
+  $("#emojis").append(b)});
+const cnt=$("#count"),clamp=v=>Math.max(1,Math.min(100,v||1));
+$("#minus").onclick=()=>cnt.value=clamp(+cnt.value-1);
+$("#plus").onclick=()=>cnt.value=clamp(+cnt.value+1);
+function say(el,t,ok){el.textContent=t;el.className="msg "+(ok?"ok":"err")}
+async function call(path,body){
+  const r=await fetch(API+path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Erreur du serveur.");return d}
+$("#send").onclick=async()=>{
+  const link=$("#link").value.trim(),b=$("#send");
+  if(!/channel\/[\w-]+\/\d+/.test(link))return say($("#msg"),"Colle le lien d'une publication : whatsapp.com/channel/…/123",0);
+  b.disabled=true;say($("#msg"),"Envoi en cours…",1);
+  try{const d=await call("/api/react",{link,emoji,count:clamp(+cnt.value)});
+    say($("#msg"),`${d.sent} réaction(s) envoyée(s)`+(d.failed?`, ${d.failed} échec(s)`:"")+`. Numéros disponibles : ${d.available}.`,1)}
+  catch(e){say($("#msg"),e.message,0)}b.disabled=false};
+$("#pair").onclick=async()=>{
+  const number=$("#num").value.replace(/\D/g,"");
+  if(number.length<8)return say($("#pmsg"),"Entre un numéro valide avec indicatif.",0);
+  say($("#pmsg"),"Génération du code…",1);
+  try{const d=await call("/api/pair",{number});
+    say($("#pmsg"),"Code : "+d.code+" — saisis-le dans WhatsApp > Appareils connectés > Lier avec le numéro.",1)}
+  catch(e){say($("#pmsg"),e.message,0)}};
+call("/api/status").then(d=>$("#status").textContent=d.connected+" numéro(s) connecté(s)").catch(()=>$("#status").textContent="Serveur injoignable : vérifie config.js.");
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
+  for(let i=0;i<28;i++){const s=document.createElement("i");s.textContent="❄";
+    s.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*14}s`;
+    $("#snow").append(s)}}
+</script>
+</body>
+</html>
