@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEV PAPINO OTP – Connexion</title>
+<meta name="theme-color" content="#05030f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05030f; --bg2:#0b0720; --indigo:#4f46e5; --violet:#7c3aed; --blue:#3b82f6;
+  --lav:#d9a9ff; --text:#ece9ff; --muted:#9a93c4; --err:#ff7b9c; --ok:#6ee7b7;
+  --glass:rgba(20,12,50,.62); --line:rgba(139,92,246,.42);
+}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#150b3a,var(--bg) 68%);color:var(--text);
+  font:400 16px/1.5 Manrope,system-ui,sans-serif;display:grid;place-items:center;
+  padding:max(22px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom));overflow-x:hidden}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{position:relative;z-index:1;width:100%;max-width:430px}
+main::before{content:"";position:absolute;left:50%;top:58%;width:130%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;
+  background:radial-gradient(circle,rgba(124,58,237,.34),rgba(79,70,229,.14) 40%,transparent 66%);filter:blur(10px)}
+.brand{text-align:center;margin-bottom:24px}
+.orb{width:60px;height:60px;border-radius:50%;margin:0 auto 16px;
+  background:radial-gradient(circle at 35% 30%,var(--lav),var(--violet) 45%,var(--indigo) 76%);
+  box-shadow:0 0 44px 8px rgba(124,58,237,.6),inset 0 0 14px rgba(255,255,255,.28)}
+h1{font:800 clamp(30px,9.5vw,40px)/1.05 Sora,sans-serif;letter-spacing:-.025em;
+  background:linear-gradient(90deg,#fff,var(--lav) 55%,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:15px;margin-top:8px}
+
+.card{background:var(--glass);border:1px solid var(--line);border-radius:32px;padding:22px 20px 24px;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:0 0 0 1px rgba(79,70,229,.16),0 22px 70px rgba(60,30,160,.42),0 0 80px rgba(124,58,237,.2)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:rgba(5,3,15,.78);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:22px}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;color:var(--muted);font:700 15px Manrope,sans-serif;padding:12px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.tabs button[aria-selected=true]{color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo));box-shadow:0 0 20px rgba(124,58,237,.65)}
+.tabs .ic{width:18px;height:18px}
+form{display:none;gap:15px}
+form.on{display:grid}
+label{font-size:13px;color:var(--muted);font-weight:600;display:block;margin:0 0 6px 16px}
+.f{position:relative}
+.in{position:relative}
+.in>.ic{position:absolute;left:17px;top:50%;margin-top:-10px;color:var(--lav);pointer-events:none}
+input{width:100%;height:52px;background:rgba(5,3,15,.82);border:1px solid var(--line);border-radius:999px;color:var(--text);
+  font:500 16px Manrope,sans-serif;padding:0 18px 0 48px;outline:0;transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#5f5a86}
+input:focus{border-color:var(--lav);box-shadow:0 0 0 3px rgba(217,169,255,.2),0 0 22px rgba(124,58,237,.35)}
+input:-webkit-autofill{-webkit-text-fill-color:var(--text);box-shadow:0 0 0 60px #0b0720 inset;caret-color:var(--text)}
+.pw input{padding-right:54px}
+.eye{position:absolute;right:7px;top:50%;margin-top:-18px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--lav);cursor:pointer;transition:background .2s}
+.eye:hover{background:rgba(124,58,237,.25)}
+.meter{height:5px;border-radius:3px;background:rgba(139,92,246,.2);margin:10px 16px 0;overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:3px;transition:width .25s,background .25s}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 0 0 16px;min-height:18px}
+.row{display:flex;align-items:center;gap:10px;font-size:14px;margin-left:6px}
+.row input{width:20px;height:20px;padding:0;accent-color:var(--violet);border-radius:6px}
+.row label{margin:0;color:var(--muted);font-weight:500}
+.go{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border:0;border-radius:999px;color:#fff;font:800 17px Sora,sans-serif;cursor:pointer;margin-top:4px;
+  background:linear-gradient(135deg,var(--violet),var(--indigo) 58%,var(--blue));box-shadow:0 0 30px rgba(124,58,237,.6),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .15s,box-shadow .2s,opacity .2s}
+.go:hover{box-shadow:0 0 44px rgba(124,58,237,.9),inset 0 1px 0 rgba(255,255,255,.28)}
+.go:active{transform:scale(.98)}
+.go:disabled{opacity:.55;cursor:wait}
+.msg{display:none;align-items:flex-start;gap:10px;border-radius:20px;padding:12px 16px;font-size:14px}
+.msg.show{display:flex}
+.msg.e{background:rgba(255,123,156,.12);border:1px solid rgba(255,123,156,.45);color:var(--err)}
+.msg.o{background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.4);color:var(--ok)}
+.foot{display:flex;align-items:center;justify-content:center;gap:7px;color:#7b75a8;font-size:12.5px;margin-top:18px}
+.foot .ic{width:15px;height:15px}
+:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15.5v2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5c1.4 0 2.7.4 3.8.9M21.5 12S18 18.5 12 18.5c-1.4 0-2.7-.4-3.8-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 4h3a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-3"/><path d="m9.5 16.5 4.5-4.5-4.5-4.5"/><path d="M14 12H3.5"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/><path d="M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.5 3 8 7 9.5 4-1.5 7-5 7-9.5V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></symbol>
+</svg>
+<canvas id="fx" aria-hidden="true"></canvas>
+<main>
+  <div class="brand">
+    <div class="orb"></div>
+    <h1>DEV PAPINO OTP</h1>
+    <p class="sub">Tes codes SMS, en direct.</p>
+  </div>
+
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-login" aria-selected="true" aria-controls="f-login"><svg class="ic"><use href="#i-login"/></svg>Connexion</button>
+      <button role="tab" id="t-signup" aria-selected="false" aria-controls="f-signup"><svg class="ic"><use href="#i-userplus"/></svg>Inscription</button>
+    </div>
+
+    <form id="f-login" class="on" novalidate autocomplete="on">
+      <div class="f"><label for="l-id">E-mail ou nom d'utilisateur</label>
+        <div class="in"><svg class="ic"><use href="#i-user"/></svg>
+        <input id="l-id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.com"></div></div>
+      <div class="f pw"><label for="l-pw">Mot de passe</label>
+        <div class="in"><svg class="ic"><use href="#i-lock"/></svg>
+        <input id="l-pw" name="password" type="password" autocomplete="current-password" placeholder="Ton mot de passe">
+        <button type="button" class="eye" data-eye="l-pw" aria-label="Afficher le mot de passe"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+      <div class="row"><input type="checkbox" id="l-rem"><label for="l-rem">Rester connecté sur cet appareil</label></div>
+      <div class="msg" id="l-msg" role="alert"></div>
+      <button class="go" type="submit"><svg class="ic"><use href="#i-login"/></svg>Entrer</button>
+    </form>
+
+    <form id="f-signup" novalidate autocomplete="on">
+      <div class="f"><label for="s-user">Nom d'utilisateur</label>
+        <div class="in"><svg class="ic"><use href="#i-user"/></svg>
+        <input id="s-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="devpapino"></div>
+        <p class="hint">3 à 20 caractères : lettres, chiffres et _</p></div>
+      <div class="f"><label for="s-mail">Adresse e-mail</label>
+        <div class="in"><svg class="ic"><use href="#i-mail"/></svg>
+        <input id="s-mail" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.com"></div></div>
+      <div class="f pw"><label for="s-pw">Mot de passe</label>
+        <div class="in"><svg class="ic"><use href="#i-lock"/></svg>
+        <input id="s-pw" name="new-password" type="password" autocomplete="new-password" placeholder="8 caractères minimum">
+        <button type="button" class="eye" data-eye="s-pw" aria-label="Afficher le mot de passe"><svg class="ic"><use href="#i-eye"/></svg></button></div>
+        <div class="meter"><i id="meter"></i></div>
+        <p class="hint" id="pw-hint">Mélange lettres, chiffres et symboles.</p></div>
+      <div class="f pw"><label for="s-pw2">Confirmer le mot de passe</label>
+        <div class="in"><svg class="ic"><use href="#i-lock"/></svg>
+        <input id="s-pw2" type="password" autocomplete="new-password" placeholder="Répète le mot de passe">
+        <button type="button" class="eye" data-eye="s-pw2" aria-label="Afficher le mot de passe"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+      <div class="msg" id="s-msg" role="alert"></div>
+      <button class="go" type="submit"><svg class="ic"><use href="#i-userplus"/></svg>Créer mon compte</button>
+    </form>
+  </section>
+  <p class="foot"><svg class="ic"><use href="#i-shield"/></svg>Mots de passe protégés par hachage PBKDF2 salé</p>
+</main>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const USERS='dpo_users', SESS='dpo_session', LOCK='dpo_lock';
+const MAX_TRIES=5, LOCK_MS=5*60*1000, SESSION_MS=2*60*60*1000, REMEMBER_MS=30*24*60*60*1000;
+
+/* stockage protégé */
+const rd=(k,s=localStorage)=>{try{return JSON.parse(s.getItem(k))}catch{return null}};
+const wr=(k,v,s=localStorage)=>{try{s.setItem(k,JSON.stringify(v));return true}catch{return false}};
+
+/* session déjà ouverte → accueil */
+const cur=rd(SESS)||rd(SESS,sessionStorage);
+if(cur&&cur.exp>Date.now()){location.replace('accueil.html');return}
+
+/* onglets */
+function tab(w){
+  const login=w==='login';
+  $('#f-login').classList.toggle('on',login);$('#f-signup').classList.toggle('on',!login);
+  $('#t-login').setAttribute('aria-selected',login);$('#t-signup').setAttribute('aria-selected',!login);
+}
+$('#t-login').onclick=()=>tab('login');$('#t-signup').onclick=()=>tab('signup');
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{
+  const i=$('#'+b.dataset.eye),h=i.type==='password';i.type=h?'text':'password';b.innerHTML='<svg class="ic"><use href="#'+(h?'i-eyeoff':'i-eye')+'"/></svg>';b.setAttribute('aria-label',h?'Masquer le mot de passe':'Afficher le mot de passe');
+});
+const say=(el,t,ok)=>{el.textContent=t;el.className='msg show '+(ok?'o':'e')};
+const clear=el=>{el.className='msg';el.textContent=''};
+
+/* hachage PBKDF2 */
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function hash(pw,salt){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:210000},k,256));
+}
+const same=(a,b)=>{if(a.length!==b.length)return false;let r=0;for(let i=0;i<a.length;i++)r|=a.charCodeAt(i)^b.charCodeAt(i);return r===0};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+
+/* force du mot de passe */
+function score(p){
+  let s=0;if(p.length>=8)s++;if(p.length>=12)s++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++;if(/\d/.test(p))s++;if(/[^A-Za-z0-9]/.test(p))s++;return Math.min(s,4);
+}
+$('#s-pw').addEventListener('input',e=>{
+  const p=e.target.value,s=p?Math.max(1,score(p)):0;
+  const m=$('#meter');m.style.width=(s*25)+'%';
+  m.style.background=['transparent','#ff7b9c','#ffb86b','#7c9cff','#6ee7b7'][s];
+  $('#pw-hint').textContent=p?['','Trop faible','Moyen','Bon','Très solide'][s]:'Mélange lettres, chiffres et symboles.';
+});
+
+/* ouverture de session */
+function open(user,remember){
+  const tok=b64(rnd(32));
+  const s={id:user.id,u:user.username,t:tok,exp:Date.now()+(remember?REMEMBER_MS:SESSION_MS)};
+  wr(SESS,s,remember?localStorage:sessionStorage);
+  location.replace('accueil.html');
+}
+
+/* inscription */
+$('#f-signup').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const box=$('#s-msg'),btn=e.target.querySelector('.go');clear(box);
+  const username=$('#s-user').value.trim(),email=$('#s-mail').value.trim().toLowerCase();
+  const pw=$('#s-pw').value,pw2=$('#s-pw2').value;
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(username))return say(box,"Nom d'utilisateur invalide : 3 à 20 caractères, lettres, chiffres ou _.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return say(box,"Adresse e-mail invalide.");
+  if(pw.length<8||!/[A-Za-z]/.test(pw)||!/\d/.test(pw))return say(box,"Le mot de passe doit contenir au moins 8 caractères, avec une lettre et un chiffre.");
+  if(pw!==pw2)return say(box,"Les deux mots de passe ne sont pas identiques.");
+  const users=rd(USERS)||[];
+  if(users.some(u=>u.username.toLowerCase()===username.toLowerCase()))return say(box,"Ce nom d'utilisateur est déjà pris.");
+  if(users.some(u=>u.email===email))return say(box,"Un compte existe déjà avec cet e-mail.");
+  btn.disabled=true;
+  try{
+    const salt=rnd(16),h=await hash(pw,salt);
+    const user={id:b64(rnd(9)).replace(/[+/=]/g,'x'),username,email,salt:b64(salt),hash:h,balance:0,created:Date.now()};
+    users.push(user);
+    if(!wr(USERS,users))throw 0;
+    say(box,"Compte créé. Ouverture de ton espace…",true);
+    setTimeout(()=>open(user,false),600);
+  }catch{say(box,"Impossible de créer le compte. Vérifie que le stockage du navigateur est autorisé.");btn.disabled=false}
+});
+
+/* connexion */
+$('#f-login').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const box=$('#l-msg'),btn=e.target.querySelector('.go');clear(box);
+  const id=$('#l-id').value.trim().toLowerCase(),pw=$('#l-pw').value;
+  if(!id||!pw)return say(box,"Entre ton identifiant et ton mot de passe.");
+  const lock=rd(LOCK)||{n:0,until:0};
+  if(lock.until>Date.now()){
+    const m=Math.ceil((lock.until-Date.now())/60000);
+    return say(box,`Trop de tentatives. Réessaie dans ${m} minute${m>1?'s':''}.`);
+  }
+  btn.disabled=true;
+  try{
+    const users=rd(USERS)||[];
+    const user=users.find(u=>u.email===id||u.username.toLowerCase()===id);
+    const salt=user?unb64(user.salt):rnd(16);           /* même durée de calcul si le compte n'existe pas */
+    const h=await hash(pw,salt);
+    if(user&&same(h,user.hash)){wr(LOCK,{n:0,until:0});return open(user,$('#l-rem').checked)}
+    lock.n++;
+    if(lock.n>=MAX_TRIES){lock.n=0;lock.until=Date.now()+LOCK_MS;wr(LOCK,lock);say(box,"Trop de tentatives. Connexion bloquée pendant 5 minutes.")}
+    else{wr(LOCK,lock);say(box,`Identifiant ou mot de passe incorrect. ${MAX_TRIES-lock.n} essai${MAX_TRIES-lock.n>1?'s':''} restant${MAX_TRIES-lock.n>1?'s':''}.`)}
+  }catch{say(box,"Une erreur est survenue. Réessaie.")}
+  btn.disabled=false;
+});
+
+/* fond : tourbillon de particules violet et bleu */
+const cv=$('#fx'),cx=cv.getContext('2d');let W,H,P=[],t=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*d;H=cv.height=innerHeight*d;cx.setTransform(1,0,0,1,0,0)}
+function init(){
+  P=[];const cols=['124,58,237','79,70,229','59,130,246','217,169,255'];
+  for(let i=0;i<260;i++)P.push({a:Math.random()*6.283,r:.18+Math.random()*.34,s:.0006+Math.random()*.0012,z:Math.random()*1.6+.4,c:cols[i%4],o:Math.random()*.7+.2});
+}
+function draw(){
+  cx.clearRect(0,0,W,H);cx.globalCompositeOperation='lighter';
+  const R=Math.min(W,H),mx=W/2,my=H*.42;
+  for(const p of P){
+    if(!still)p.a+=p.s;
+    const wob=Math.sin(p.a*3+t)*.03,rr=(p.r+wob)*R*1.15;
+    const x=mx+Math.cos(p.a)*rr*1.25,y=my+Math.sin(p.a)*rr*.62+Math.sin(p.a*2)*rr*.1;
+    cx.fillStyle=`rgba(${p.c},${p.o})`;cx.beginPath();cx.arc(x,y,p.z*(W>900?1.3:1.1),0,6.283);cx.fill();
+  }
+  cx.globalCompositeOperation='source-over';t+=.004;
+  if(!still)requestAnimationFrame(draw);
+}
+size();init();draw();
+addEventListener('resize',()=>{size();if(still)draw()});
+})();
+</script>
+</body>
+</html>
