@@ -2,10 +2,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Profil du client : lisible seulement par lui. Le solde ne peut jamais être modifié depuis le navigateur.
+    // ⚠️ Remplace par l'e-mail de l'administrateur (compte vérifié par le lien Firebase)
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'papegning02@gmail.com';
+    }
+    function signedIn() { return request.auth != null; }
+
+    // Profil client : chacun lit le sien. À la création le solde vaut 0.
+    // Seul l'admin peut modifier un profil (créditer un solde, bloquer un compte) ou le supprimer.
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['username', 'email', 'balance', 'createdAt'])
         && request.resource.data.balance == 0
@@ -14,17 +23,43 @@ service cloud.firestore {
         && request.resource.data.username.size() <= 20
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update, delete: if isAdmin();
     }
 
-    // Noms d'utilisateur réservés : on peut vérifier qu'un nom existe, jamais lister les noms.
+    // Noms d'utilisateur réservés : on peut tester qu'un nom existe, jamais les lister.
     match /usernames/{name} {
       allow get: if true;
       allow list: if false;
-      allow create: if request.auth != null
+      allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Catalogue (services, pays, prix) : tout client connecté lit, seul l'admin modifie.
+    match /services/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Commandes : chacun lit les siennes. Elles sont écrites par l'admin ou par le serveur, jamais par le client.
+    match /orders/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    // Dépôts : le client peut créer une demande « pending » ; seul l'admin la valide et crédite le solde.
+    match /deposits/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'amount', 'method', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
     }
 
     match /{document=**} {
