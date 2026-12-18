@@ -50,6 +50,7 @@ function play(type){
     if(ac.state==='suspended')ac.resume();
     if(type==='success'){tone(523.25,0,.3,'sine',.16);tone(659.25,.11,.3,'sine',.16);tone(783.99,.22,.5,'sine',.16)}
     else if(type==='error'){tone(220,0,.2,'square',.07);tone(165,.17,.34,'square',.07)}
+    else if(type==='tap'){tone(660,0,.09,'sine',.07)}
     else{tone(784,0,.22,'triangle',.14);tone(988,.12,.3,'triangle',.12)}
   }catch{}
 }
@@ -103,6 +104,67 @@ window.DPO={
   success:(title,text,o)=>notify({...o,type:'success',title,text}),
   error:(title,text,o)=>notify({...o,type:'error',title,text}),
   info:(title,text,o)=>notify({...o,type:'info',title,text}),
+  tap:()=>play('tap'),
   sound:on=>{try{localStorage.setItem('dpo_mute',on?'0':'1')}catch{}}
 };
+})();
+
+/* ───────── pages connectées : contrôle de connexion, données du client et barre à 4 boutons ─────────
+   Actif seulement sur les pages avec <body data-page="accueil|acheter|depot|compte"> (pas sur index.html). */
+(()=>{
+const page=document.body&&document.body.dataset.page;
+if(!page)return;
+
+const CURRENCY='FCFA'; /* change la devise ici */
+const FB='https://www.gstatic.com/firebasejs/13.5.1/';
+const firebaseConfig={
+  apiKey:"AIzaSyBfEHJyt52D-kAfNxs1p9556O7JGjbJogI",
+  authDomain:"papino-otp.firebaseapp.com",
+  projectId:"papino-otp",
+  storageBucket:"papino-otp.firebasestorage.app",
+  messagingSenderId:"154074482013",
+  appId:"1:154074482013:web:c01d85afce932cab0994b4"
+};
+DPO.currency=CURRENCY;
+DPO.fmt=n=>new Intl.NumberFormat('fr-FR').format(Number(n)||0)+' '+CURRENCY;
+DPO.count=(el,to,ms=900)=>{
+  const t0=performance.now(),end=Number(to)||0;
+  const step=t=>{const k=Math.min(1,(t-t0)/ms),v=Math.round(end*(1-Math.pow(1-k,3)));el.textContent=DPO.fmt(v);if(k<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+};
+
+/* connexion + profil */
+DPO.ready=(async()=>{
+  let A,F,fa;
+  try{
+    [fa,A,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
+  }catch{
+    DPO.error('Chargement impossible','Vérifie ta connexion internet puis recharge la page.');
+    return {user:null,profile:null,failed:true};
+  }
+  const app=fa.initializeApp(firebaseConfig),auth=A.getAuth(app),db=F.getFirestore(app);
+  const user=await new Promise(r=>{const off=A.onAuthStateChanged(auth,u=>{off();r(u)})});
+  if(!user){location.replace('index.html');return new Promise(()=>{})}
+  let profile=null,read=false;
+  try{const snap=await F.getDoc(F.doc(db,'users',user.uid));read=true;profile=snap.exists()?snap.data():null}catch(e){console.error(e)}
+  if(read&&!profile){location.replace('index.html');return new Promise(()=>{})}
+  if(!profile)profile={username:(user.email||'client').split('@')[0],email:user.email,balance:0};
+  DPO.user=user;DPO.profile=profile;DPO.auth=auth;DPO.db=db;DPO.fb={A,F};
+  DPO.logout=async()=>{try{await A.signOut(auth)}catch{}location.replace('index.html')};
+  return {user,profile};
+})();
+
+/* barre à 4 boutons */
+const P={
+  accueil:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
+  acheter:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2.5l2.2 11h10.6l1.7-8H6.4"/>',
+  depot:'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7l2-3h10"/><circle cx="16" cy="13.5" r="1.3"/>',
+  compte:'<circle cx="12" cy="8" r="4"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/>'
+};
+const L={accueil:'Accueil',acheter:'Acheter',depot:'Dépôt',compte:'Compte'};
+const nav=document.createElement('nav');nav.className='bar';nav.setAttribute('aria-label','Navigation');
+nav.innerHTML=Object.keys(P).map(k=>
+  `<a href="${k}.html"${k===page?' aria-current="page"':''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>${L[k]}</a>`).join('');
+nav.addEventListener('click',e=>{if(e.target.closest('a'))DPO.tap()});
+document.body.appendChild(nav);
 })();
