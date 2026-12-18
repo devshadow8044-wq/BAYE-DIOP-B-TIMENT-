@@ -1,0 +1,108 @@
+/* DEV PAPINO OTP – app.js
+   Messages centrés (succès, erreur, info) avec sons. Partagé par toutes les pages.
+   Usage : DPO.success('Titre','Texte')  DPO.error('Titre','Texte')  DPO.info('Titre','Texte')
+   Chaque appel renvoie une promesse résolue à la fermeture du message. */
+(()=>{
+const css=`
+.dpo-ov{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(3,2,12,.7);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .22s}
+.dpo-ov.on{opacity:1}
+.dpo-success{--c:#6ee7b7;--g:110,231,183}
+.dpo-error{--c:#ff7b9c;--g:255,123,156}
+.dpo-info{--c:#d9a9ff;--g:167,139,250}
+.dpo-box{position:relative;width:100%;max-width:340px;text-align:center;overflow:hidden;font-family:Manrope,system-ui,sans-serif;
+  background:linear-gradient(180deg,rgba(32,19,74,.97),rgba(11,7,32,.98));border:1px solid rgba(var(--g),.55);border-radius:30px;padding:32px 24px 24px;
+  box-shadow:0 0 0 1px rgba(79,70,229,.22),0 26px 80px rgba(0,0,0,.65),0 0 80px rgba(var(--g),.32);
+  transform:scale(.86) translateY(16px);transition:transform .36s cubic-bezier(.2,1.4,.4,1)}
+.dpo-ov.on .dpo-box{transform:none}
+.dpo-ico{width:80px;height:80px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(var(--g),.12);border:1.5px solid rgba(var(--g),.65);box-shadow:0 0 34px rgba(var(--g),.5),inset 0 0 20px rgba(var(--g),.22)}
+.dpo-ico svg{width:40px;height:40px;fill:none;stroke:var(--c);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.dpo-ico path{stroke-dasharray:60;stroke-dashoffset:60;animation:dpo-draw .5s .2s ease forwards}
+.dpo-error .dpo-ico{animation:dpo-shake .46s .14s}
+.dpo-box h2{font:800 22px/1.2 Sora,Manrope,sans-serif;color:#fff;letter-spacing:-.01em}
+.dpo-box p{color:#b9b2e6;font-size:15px;line-height:1.5;margin:8px 0 0}
+.dpo-ok{margin-top:22px;width:100%;height:50px;border:0;border-radius:999px;color:#fff;font:800 16px Sora,Manrope,sans-serif;cursor:pointer;
+  background:linear-gradient(135deg,#7c3aed,#4f46e5 58%,#3b82f6);box-shadow:0 0 26px rgba(124,58,237,.6),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .15s}
+.dpo-ok:active{transform:scale(.97)}
+.dpo-ok:focus-visible{outline:2px solid #d9a9ff;outline-offset:3px}
+.dpo-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--c);box-shadow:0 0 12px var(--c);transform-origin:left;animation:dpo-bar linear forwards}
+@keyframes dpo-draw{to{stroke-dashoffset:0}}
+@keyframes dpo-bar{to{transform:scaleX(0)}}
+@keyframes dpo-shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.dpo-ov,.dpo-box{transition:none}.dpo-ico,.dpo-ico path,.dpo-bar{animation:none!important}.dpo-ico path{stroke-dashoffset:0}}
+`;
+const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+
+/* sons (Web Audio, aucun fichier à charger) */
+let ac=null;
+const muted=()=>{try{return localStorage.getItem('dpo_mute')==='1'}catch{return false}};
+function tone(f,at,len,type,vol){
+  const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.05);
+}
+function play(type){
+  if(muted())return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    if(type==='success'){tone(523.25,0,.3,'sine',.16);tone(659.25,.11,.3,'sine',.16);tone(783.99,.22,.5,'sine',.16)}
+    else if(type==='error'){tone(220,0,.2,'square',.07);tone(165,.17,.34,'square',.07)}
+    else{tone(784,0,.22,'triangle',.14);tone(988,.12,.3,'triangle',.12)}
+  }catch{}
+}
+
+const ICON={
+  success:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  error:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+  info:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v6"/><path d="M12 7.6v.01"/></svg>'
+};
+let cur=null;
+
+function notify(o){
+  if(typeof o==='string')o={text:o};
+  const type=ICON[o.type]?o.type:'info';
+  if(cur)cur.close();
+  return new Promise(resolve=>{
+    const prev=document.activeElement;
+    const ov=document.createElement('div');
+    ov.className='dpo-ov dpo-'+type;ov.setAttribute('role','alertdialog');ov.setAttribute('aria-modal','true');
+    const box=document.createElement('div');box.className='dpo-box';
+    const ico=document.createElement('div');ico.className='dpo-ico';ico.innerHTML=ICON[type];
+    const h=document.createElement('h2');h.id='dpo-t'+Date.now();h.textContent=o.title||({success:'C\u2019est fait',error:'Une erreur est survenue',info:'Information'})[type];
+    ov.setAttribute('aria-labelledby',h.id);
+    box.append(ico,h);
+    if(o.text){const p=document.createElement('p');p.textContent=o.text;box.appendChild(p)}
+    const btn=document.createElement('button');btn.type='button';btn.className='dpo-ok';btn.textContent=o.button||'OK';
+    box.appendChild(btn);
+    const dur=o.duration!=null?o.duration:(type==='success'?2800:0);
+    if(dur>0){const bar=document.createElement('i');bar.className='dpo-bar';bar.style.animationDuration=dur+'ms';box.appendChild(bar)}
+    ov.appendChild(box);document.body.appendChild(ov);
+
+    let done=false,timer=0;
+    const key=e=>{if(e.key==='Escape')close()};
+    function close(){
+      if(done)return;done=true;clearTimeout(timer);document.removeEventListener('keydown',key);
+      ov.classList.remove('on');
+      setTimeout(()=>{ov.remove();if(cur&&cur.ov===ov)cur=null;if(prev&&prev.focus)try{prev.focus()}catch{}resolve()},230);
+    }
+    cur={ov,close};
+    btn.addEventListener('click',close);
+    ov.addEventListener('click',e=>{if(e.target===ov)close()});
+    document.addEventListener('keydown',key);
+    if(dur>0)timer=setTimeout(close,dur);
+    requestAnimationFrame(()=>{ov.classList.add('on');btn.focus({preventScroll:true})});
+    if(o.sound!==false)play(type);
+  });
+}
+
+window.DPO={
+  notify,
+  success:(title,text,o)=>notify({...o,type:'success',title,text}),
+  error:(title,text,o)=>notify({...o,type:'error',title,text}),
+  info:(title,text,o)=>notify({...o,type:'info',title,text}),
+  sound:on=>{try{localStorage.setItem('dpo_mute',on?'0':'1')}catch{}}
+};
+})();
