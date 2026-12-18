@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEV PAPINO OTP – Connexion (TEST)</title>
+<meta name="theme-color" content="#05030f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05030f; --bg2:#0b0720; --indigo:#4f46e5; --violet:#7c3aed; --blue:#3b82f6;
+  --lav:#d9a9ff; --text:#ece9ff; --muted:#9a93c4; --err:#ff7b9c; --ok:#6ee7b7;
+  --glass:rgba(20,12,50,.62); --line:rgba(139,92,246,.42);
+}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#150b3a,var(--bg) 68%);color:var(--text);
+  font:400 16px/1.5 Manrope,system-ui,sans-serif;display:grid;place-items:center;
+  padding:max(22px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom));overflow-x:hidden}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{position:relative;z-index:1;width:100%;max-width:430px}
+main::before{content:"";position:absolute;left:50%;top:58%;width:130%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;
+  background:radial-gradient(circle,rgba(124,58,237,.34),rgba(79,70,229,.14) 40%,transparent 66%);filter:blur(10px)}
+.brand{text-align:center;margin-bottom:24px}
+.orb{width:60px;height:60px;border-radius:50%;margin:0 auto 16px;
+  background:radial-gradient(circle at 35% 30%,var(--lav),var(--violet) 45%,var(--indigo) 76%);
+  box-shadow:0 0 44px 8px rgba(124,58,237,.6),inset 0 0 14px rgba(255,255,255,.28)}
+h1{font:800 clamp(30px,9.5vw,40px)/1.05 Sora,sans-serif;letter-spacing:-.025em;
+  background:linear-gradient(90deg,#fff,var(--lav) 55%,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:15px;margin-top:8px}
+
+.card{background:var(--glass);border:1px solid var(--line);border-radius:32px;padding:22px 20px 24px;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:0 0 0 1px rgba(79,70,229,.16),0 22px 70px rgba(60,30,160,.42),0 0 80px rgba(124,58,237,.2)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:rgba(5,3,15,.78);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:22px}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;color:var(--muted);font:700 15px Manrope,sans-serif;padding:12px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.tabs button[aria-selected=true]{color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo));box-shadow:0 0 20px rgba(124,58,237,.65)}
+.tabs .ic{width:18px;height:18px}
+form{display:none;gap:15px}
+form.on{display:grid}
+label{font-size:13px;color:var(--muted);font-weight:600;display:block;margin:0 0 6px 16px}
+.f{position:relative}
+.in{position:relative}
+.in>.ic{position:absolute;left:17px;top:50%;margin-top:-10px;color:var(--lav);pointer-events:none}
+input{width:100%;height:52px;background:rgba(5,3,15,.82);border:1px solid var(--line);border-radius:999px;color:var(--text);
+  font:500 16px Manrope,sans-serif;padding:0 18px 0 48px;outline:0;transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#5f5a86}
+input:focus{border-color:var(--lav);box-shadow:0 0 0 3px rgba(217,169,255,.2),0 0 22px rgba(124,58,237,.35)}
+input:-webkit-autofill{-webkit-text-fill-color:var(--text);box-shadow:0 0 0 60px #0b0720 inset;caret-color:var(--text)}
+.pw input{padding-right:54px}
+.eye{position:absolute;right:7px;top:50%;margin-top:-18px;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--lav);cursor:pointer;transition:background .2s}
+.eye:hover{background:rgba(124,58,237,.25)}
+.meter{height:5px;border-radius:3px;background:rgba(139,92,246,.2);margin:10px 16px 0;overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:3px;transition:width .25s,background .25s}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 0 0 16px;min-height:18px}
+.row{display:flex;align-items:center;gap:10px;font-size:14px;margin-left:6px}
+.row input{width:20px;height:20px;padding:0;accent-color:var(--violet);border-radius:6px}
+.row label{margin:0;color:var(--muted);font-weight:500}
+.go{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;border:0;border-radius:999px;color:#fff;font:800 17px Sora,sans-serif;cursor:pointer;margin-top:4px;
+  background:linear-gradient(135deg,var(--violet),var(--indigo) 58%,var(--blue));box-shadow:0 0 30px rgba(124,58,237,.6),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .15s,box-shadow .2s,opacity .2s}
+.go:hover{box-shadow:0 0 44px rgba(124,58,237,.9),inset 0 1px 0 rgba(255,255,255,.28)}
+.go:active{transform:scale(.98)}
+.go:disabled{opacity:.55;cursor:wait}
+.msg{display:none;align-items:flex-start;gap:10px;border-radius:20px;padding:12px 16px;font-size:14px}
+.msg.show{display:flex}
+.msg.e{background:rgba(255,123,156,.12);border:1px solid rgba(255,123,156,.45);color:var(--err)}
+.msg.o{background:rgba(110,231,183,.1);border:1px solid rgba(110,231,183,.4);color:var(--ok)}
+.step{display:grid;gap:15px}
+[hidden]{display:none!important}
+.vhead{text-align:center}
+.vico{width:62px;height:62px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;color:var(--lav);background:rgba(124,58,237,.16);border:1.5px solid rgba(167,139,250,.6);box-shadow:0 0 30px rgba(124,58,237,.5)}
+.vico .ic{width:28px;height:28px}
+.vhead h2{font:800 21px/1.2 Sora,sans-serif;letter-spacing:-.01em}
+.vhead p{color:var(--muted);font-size:14px;margin-top:6px;overflow-wrap:anywhere}
+.vhead b{color:var(--text);font-weight:600}
+.codes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.codes input{width:100%;height:58px;padding:0;text-align:center;font:800 24px Sora,sans-serif;border-radius:16px;caret-color:var(--lav)}
+.links{display:flex;justify-content:space-between;gap:10px}
+.lk{background:none;border:0;color:var(--lav);font:600 14px Manrope,sans-serif;padding:8px 6px;border-radius:999px;cursor:pointer}
+.lk:hover:not(:disabled){text-decoration:underline}
+.lk:disabled{color:var(--muted);cursor:default}
+.how{list-style:none;padding:0;display:grid;gap:8px;counter-reset:h}
+.how li{counter-increment:h;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--muted);line-height:1.45}
+.how li::before{content:counter(h);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo));box-shadow:0 0 12px rgba(124,58,237,.55)}
+.how b{color:var(--text);font-weight:600}
+.timer{text-align:center;font-size:14px;color:var(--muted);background:rgba(5,3,15,.6);border:1px solid var(--line);border-radius:999px;padding:10px 14px}
+.timer b{font:800 17px Sora,sans-serif;color:var(--lav);font-variant-numeric:tabular-nums;margin-left:4px}
+.timer.warn{border-color:rgba(255,123,156,.55);color:var(--err)}
+.timer.warn b{color:var(--err)}
+.timer.end{border-color:rgba(255,123,156,.55);color:var(--err)}
+.foot{display:flex;align-items:center;justify-content:center;gap:7px;color:#7b75a8;font-size:12.5px;margin-top:18px}
+.foot .ic{width:15px;height:15px}
+:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div style="position:fixed;z-index:60;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(255,184,107,.15);border:1px solid rgba(255,184,107,.6);color:#ffb86b;border-radius:999px;padding:6px 14px;font:700 12.5px Manrope,sans-serif;white-space:nowrap">MODE TEST : le code s’affiche à l’écran</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15.5v2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5c1.4 0 2.7.4 3.8.9M21.5 12S18 18.5 12 18.5c-1.4 0-2.7-.4-3.8-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 4h3a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-3"/><path d="m9.5 16.5 4.5-4.5-4.5-4.5"/><path d="M14 12H3.5"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/><path d="M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.5 3 8 7 9.5 4-1.5 7-5 7-9.5V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></symbol>
+</svg>
+<canvas id="fx" aria-hidden="true"></canvas>
+<main>
+  <div class="brand">
+    <div class="orb"></div>
+    <h1>DEV PAPINO OTP</h1>
+    <p class="sub">Tes codes SMS, en direct.</p>
+  </div>
+
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-login" aria-selected="true" aria-controls="f-login"><svg class="ic"><use href="#i-login"/></svg>Connexion</button>
+      <button role="tab" id="t-signup" aria-selected="false" aria-controls="f-signup"><svg class="ic"><use href="#i-userplus"/></svg>Inscription</button>
+    </div>
+
+    <form id="f-login" class="on" novalidate autocomplete="on">
+      <div class="f"><label for="l-id">Adresse e-mail</label>
+        <div class="in"><svg class="ic"><use href="#i-mail"/></svg>
+        <input id="l-id" name="username" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.com"></div></div>
+      <div class="f pw"><label for="l-pw">Mot de passe</label>
+        <div class="in"><svg class="ic"><use href="#i-lock"/></svg>
+        <input id="l-pw" name="password" type="password" autocomplete="current-password" placeholder="Ton mot de passe">
+        <button type="button" class="eye" data-eye="l-pw" aria-label="Afficher le mot de passe"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+      <div class="row"><input type="checkbox" id="l-rem"><label for="l-rem">Rester connecté sur cet appareil</label></div>
+            <button class="go" type="submit"><svg class="ic"><use href="#i-login"/></svg>Entrer</button>
+    </form>
+
+    <form id="f-signup" novalidate autocomplete="on">
+      <div id="s-step1" class="step">
+        <div class="f"><label for="s-user">Nom d'utilisateur</label>
+          <div class="in"><svg class="ic"><use href="#i-user"/></svg>
+          <input id="s-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="devpapino"></div>
+          <p class="hint">3 à 20 caractères : lettres, chiffres et _</p></div>
+        <div class="f"><label for="s-mail">Adresse e-mail</label>
+          <div class="in"><svg class="ic"><use href="#i-mail"/></svg>
+          <input id="s-mail" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.com"></div></div>
+        <div class="f pw"><label for="s-pw">Mot de passe</label>
+          <div class="in"><svg class="ic"><use href="#i-lock"/></svg>
+          <input id="s-pw" name="new-password" type="password" autocomplete="new-password" placeholder="8 caractères minimum">
+          <button type="button" class="eye" data-eye="s-pw" aria-label="Afficher le mot de passe"><svg class="ic"><use href="#i-eye"/></svg></button></div>
+          <div class="meter"><i id="meter"></i></div>
+          <p class="hint" id="pw-hint">Mélange lettres, chiffres et symboles.</p></div>
+        <div class="f pw"><label for="s-pw2">Confirmer le mot de passe</label>
+          <div class="in"><svg class="ic"><use href="#i-lock"/></svg>
+          <input id="s-pw2" type="password" autocomplete="new-password" placeholder="Répète le mot de passe">
+          <button type="button" class="eye" data-eye="s-pw2" aria-label="Afficher le mot de passe"><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+        <button class="go" type="submit" id="s-send"><svg class="ic"><use href="#i-userplus"/></svg>Créer mon compte</button>
+      </div>
+
+      <div id="s-step2" class="step" hidden>
+        <div class="vhead">
+          <div class="vico"><svg class="ic"><use href="#i-mail"/></svg></div>
+          <h2>Vérifie ta boîte mail</h2>
+          <p>Un code à 6 chiffres vient d'être envoyé à <b id="s-to"></b></p>
+        </div>
+        <ol class="how">
+          <li>Ouvre ta boîte mail et cherche le message de <b>DEV PAPINO OTP</b>.</li>
+          <li>Il n'arrive pas ? Regarde dans les spams ou les courriers indésirables.</li>
+          <li>Entre les 6 chiffres dans les cases ci-dessous pour valider ton compte.</li>
+        </ol>
+        <div class="codes" id="codes" role="group" aria-label="Code de vérification">
+          <input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Chiffre 1">
+          <input inputmode="numeric" maxlength="1" aria-label="Chiffre 2">
+          <input inputmode="numeric" maxlength="1" aria-label="Chiffre 3">
+          <input inputmode="numeric" maxlength="1" aria-label="Chiffre 4">
+          <input inputmode="numeric" maxlength="1" aria-label="Chiffre 5">
+          <input inputmode="numeric" maxlength="1" aria-label="Chiffre 6">
+        </div>
+        <p class="timer" id="s-timer">Le code expire dans <b id="s-left">10:00</b></p>
+        <button class="go" type="submit" id="s-verify"><svg class="ic"><use href="#i-shield"/></svg>Valider et créer mon compte</button>
+        <div class="links">
+          <button type="button" class="lk" id="s-resend">Renvoyer le code</button>
+          <button type="button" class="lk" id="s-back">Changer d'e-mail</button>
+        </div>
+      </div>
+
+      <div id="s-step3" class="step" hidden>
+        <div class="vhead">
+          <div class="vico"><svg class="ic"><use href="#i-mail"/></svg></div>
+          <h2>Vérifie ta boîte mail</h2>
+          <p>Un lien de vérification vient d'être envoyé à <b id="s-to3"></b></p>
+        </div>
+        <ol class="how">
+          <li>Ouvre ta boîte mail et cherche le message de <b>papino-otp</b>.</li>
+          <li>Il n'arrive pas ? Regarde dans les spams ou les courriers indésirables.</li>
+          <li>Appuie sur le lien du message, puis reviens ici et appuie sur le bouton ci-dessous.</li>
+        </ol>
+        <button class="go" type="button" id="s-done"><svg class="ic"><use href="#i-shield"/></svg>J'ai vérifié mon e-mail</button>
+        <div class="links">
+          <button type="button" class="lk" id="s-resend3">Renvoyer l'e-mail</button>
+          <button type="button" class="lk" id="s-back3">Changer d'e-mail</button>
+        </div>
+      </div>
+    </form>
+  </section>
+  <p class="foot"><svg class="ic"><use href="#i-shield"/></svg>Connexion sécurisée par Firebase</p>
+</main>
+
+<script src="app.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence,
+  signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, deleteUser, signOut, sendEmailVerification, updateProfile, reload
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, runTransaction, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBfEHJyt52D-kAfNxs1p9556O7JGjbJogI",
+  authDomain: "papino-otp.firebaseapp.com",
+  projectId: "papino-otp",
+  storageBucket: "papino-otp.firebasestorage.app",
+  messagingSenderId: "154074482013",
+  appId: "1:154074482013:web:c01d85afce932cab0994b4"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+auth.languageCode='fr'; /* e-mails Firebase en français */
+
+/* ENVOI DU CODE PAR E-MAIL SANS SERVEUR (EmailJS) : colle ici tes 3 valeurs EmailJS.
+   Si ces champs sont vides, le site utilise le dossier /api (Vercel). */
+const EMAILJS={publicKey:'',serviceId:'',templateId:''};
+const USE_EJS=!!(EMAILJS.publicKey&&EMAILJS.serviceId&&EMAILJS.templateId);
+const TEST_MODE=true; /* true = le code s'affiche à l'écran, sans e-mail (pour tester seulement) */
+/* Sans EmailJS (et hors mode test), la vérification se fait avec le lien envoyé par Firebase */
+const LINK_MODE=!TEST_MODE&&!USE_EJS;
+const RESEND_S=60;
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const $=s=>document.querySelector(s);
+
+/* déjà connecté → accueil (sauf pendant une connexion ou une inscription en cours) */
+let working=false;
+onAuthStateChanged(auth,async u=>{
+  if(!u||working)return;
+  if(LINK_MODE&&!u.emailVerified){working=true;showVerify(u);return}
+  if(!(await hasProfile(u))){try{await createProfile(u)}catch{return}}
+  location.replace('accueil.html');
+});
+
+/* onglets */
+function tab(w){
+  const login=w==='login';
+  $('#f-login').classList.toggle('on',login);$('#f-signup').classList.toggle('on',!login);
+  $('#t-login').setAttribute('aria-selected',login);$('#t-signup').setAttribute('aria-selected',!login);
+}
+$('#t-login').onclick=()=>tab('login');$('#t-signup').onclick=()=>tab('signup');
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{
+  const i=$('#'+b.dataset.eye),h=i.type==='password';i.type=h?'text':'password';
+  b.innerHTML='<svg class="ic"><use href="#'+(h?'i-eyeoff':'i-eye')+'"/></svg>';
+  b.setAttribute('aria-label',h?'Masquer le mot de passe':'Afficher le mot de passe');
+});
+
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+
+/* force du mot de passe */
+function score(p){let s=0;if(p.length>=8)s++;if(p.length>=12)s++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++;if(/\d/.test(p))s++;if(/[^A-Za-z0-9]/.test(p))s++;return Math.min(s,4)}
+$('#s-pw').addEventListener('input',e=>{
+  const p=e.target.value,s=p?Math.max(1,score(p)):0,m=$('#meter');
+  m.style.width=(s*25)+'%';m.style.background=['transparent','#ff7b9c','#ffb86b','#7c9cff','#6ee7b7'][s];
+  $('#pw-hint').textContent=p?['','Trop faible','Moyen','Bon','Très solide'][s]:'Mélange lettres, chiffres et symboles.';
+});
+
+/* messages d'erreur Firebase */
+function authError(er){
+  const c=(er&&er.code)||'';
+  if(['auth/invalid-credential','auth/user-not-found','auth/wrong-password','auth/invalid-login-credentials'].includes(c))
+    return DPO.error('Identifiants incorrects','E-mail ou mot de passe incorrect.');
+  if(c==='auth/too-many-requests')return DPO.error('Trop de tentatives','Réessaie dans quelques minutes.');
+  if(c==='auth/network-request-failed')return DPO.error('Pas de connexion','Vérifie ta connexion internet.');
+  if(c==='auth/operation-not-allowed')return DPO.error('Connexion désactivée','Active « E-mail/Mot de passe » dans Firebase, Authentication.');
+  if(c==='auth/unauthorized-domain')return DPO.error('Domaine non autorisé','Ajoute ce site dans Firebase, Authentication, Settings, Authorized domains.');
+  if(c==='auth/weak-password')return DPO.error('Mot de passe trop faible','Choisis un mot de passe plus solide.');
+  if(c==='permission-denied')return DPO.error('Base non prête','Publie les règles Firestore, puis réessaie.');
+  DPO.error('Erreur','Une erreur est survenue. Réessaie.');
+}
+
+/* ───────── connexion ───────── */
+$('#f-login').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const btn=e.target.querySelector('.go');
+  const mail=$('#l-id').value.trim().toLowerCase(),pw=$('#l-pw').value;
+  if(!mail||!pw)return DPO.error('Champs manquants','Entre ton e-mail et ton mot de passe.');
+  if(!EMAIL_RE.test(mail))return DPO.error('E-mail invalide','Vérifie ton adresse e-mail.');
+  btn.disabled=true;working=true;
+  try{
+    await setPersistence(auth,$('#l-rem').checked?browserLocalPersistence:browserSessionPersistence);
+    const cr=await signInWithEmailAndPassword(auth,mail,pw);
+    if(LINK_MODE&&!cr.user.emailVerified){showVerify(cr.user);DPO.info('E-mail non vérifié','Ouvre le lien reçu par e-mail pour finir ton inscription.');btn.disabled=false;return}
+    if(!(await hasProfile(cr.user)))await createProfile(cr.user);
+    await DPO.success('Connexion réussie','Content de te revoir.',{duration:1500});
+    location.replace('accueil.html');
+    return;
+  }catch(er){working=false;authError(er)}
+  btn.disabled=false;
+});
+
+/* ───────── inscription avec code e-mail ───────── */
+const form=$('#f-signup'),cs=[...document.querySelectorAll('#codes input')];
+let step=1,token='',email='',busy=false,coolT=0;
+
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+let loc=null;
+async function api(path,body){
+  let r;
+  try{r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+  catch{throw {code:'net'}}
+  let j=null;try{j=await r.json()}catch{}
+  if(!r.ok||!j||!j.ok)throw {code:(j&&j.error)||'srv'};
+  return j;
+}
+async function sendCode(addr){
+  if(TEST_MODE){
+    const c=String(Math.floor(Math.random()*900000)+100000);token='test.'+c;
+    DPO.info('Mode test','Ton code : '+c.slice(0,3)+' '+c.slice(3),{duration:0});
+    return;
+  }
+  if(USE_EJS){
+    const n=new Uint32Array(1);crypto.getRandomValues(n);
+    const c=String(n[0]%1000000).padStart(6,'0'),salt=b64(rnd(12));
+    const h=await sha(salt+addr+c);
+    let r;
+    try{
+      r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({service_id:EMAILJS.serviceId,template_id:EMAILJS.templateId,user_id:EMAILJS.publicKey,
+          template_params:{to_email:addr,code:c.slice(0,3)+' '+c.slice(3),app_name:'DEV PAPINO OTP',expire:'10 minutes'}})});
+    }catch{throw {code:'net'}}
+    if(!r.ok){let d='';try{d=await r.text()}catch{}throw {code:'mail',detail:d}}
+    loc={email:addr,salt,h,x:Date.now()+10*60*1000,n:0};token='ejs';
+    return;
+  }
+  token=(await api('send-code',{email:addr})).token;
+}
+async function checkCode(addr,code){
+  if(TEST_MODE){if(token!=='test.'+code)throw {code:'invalid'};return}
+  if(USE_EJS){
+    if(!loc||loc.email!==addr)throw {code:'invalid'};
+    if(Date.now()>loc.x)throw {code:'expired'};
+    if(await sha(loc.salt+addr+code)!==loc.h){
+      if(++loc.n>=5){loc=null;throw {code:'expired'}}
+      throw {code:'invalid'};
+    }
+    return;
+  }
+  await api('verify-code',{email:addr,code,token});
+}
+function showStep(n){
+  step=n;$('#s-step1').hidden=n!==1;$('#s-step2').hidden=n!==2;$('#s-step3').hidden=n!==3;
+  if(n===2){$('#s-to').textContent=email;cs.forEach(c=>c.value='');cs[0].focus()}
+}
+let tmT=0,expAt=0;
+function timer(){
+  expAt=Date.now()+10*60*1000;clearInterval(tmT);
+  const v=$('#s-verify'),tx=$('#s-timer');v.disabled=false;tx.classList.remove('warn','end');
+  tx.innerHTML='Le code expire dans <b id="s-left"></b>';
+  const tick=()=>{
+    const s=Math.max(0,Math.ceil((expAt-Date.now())/1000));
+    if(s<=0){clearInterval(tmT);tx.classList.remove('warn');tx.classList.add('end');tx.textContent='Code expiré. Demande un nouveau code.';v.disabled=true;
+      DPO.error('Code expiré','Les 10 minutes sont écoulées. Demande un nouveau code.');return}
+    $('#s-left').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+    tx.classList.toggle('warn',s<=60);
+  };
+  tick();tmT=setInterval(tick,500);
+}
+function cool(sel='#s-resend'){
+  let n=RESEND_S;const b=$(sel);b.disabled=true;clearInterval(coolT);
+  const tick=()=>{if(n<=0){clearInterval(coolT);b.disabled=false;b.textContent='Renvoyer le code';return}b.textContent=`Renvoyer le code (${n--}s)`};
+  tick();coolT=setInterval(tick,1000);
+}
+const submitForm=()=>form.requestSubmit?form.requestSubmit():form.dispatchEvent(new Event('submit',{cancelable:true}));
+
+function mailError(er){
+  if(er.code==='email')return DPO.error('E-mail invalide','Vérifie ton adresse e-mail.');
+  if(!USE_EJS&&!TEST_MODE)return DPO.error('Envoi non configuré','L\u2019envoi du code par e-mail n\u2019est pas encore branché. Remplis EMAILJS dans index.html, ou mets TEST_MODE=true pour tester.');
+  if(er.detail)return DPO.error('Envoi impossible',String(er.detail).slice(0,160));
+  DPO.error('Envoi impossible','Le code n\u2019a pas pu être envoyé. Réessaie dans un instant.');
+}
+
+async function doSend(){
+  const username=$('#s-user').value.trim(),mail=$('#s-mail').value.trim().toLowerCase();
+  const pw=$('#s-pw').value,pw2=$('#s-pw2').value;
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(username))return DPO.error('Nom d\u2019utilisateur invalide','3 à 20 caractères : lettres, chiffres ou _.');
+  if(!EMAIL_RE.test(mail))return DPO.error('E-mail invalide','Vérifie ton adresse e-mail.');
+  if(pw.length<8||!/[A-Za-z]/.test(pw)||!/\d/.test(pw))return DPO.error('Mot de passe trop faible','Il faut au moins 8 caractères, avec une lettre et un chiffre.');
+  if(pw!==pw2)return DPO.error('Mots de passe différents','Les deux mots de passe ne sont pas identiques.');
+  const btn=$('#s-send');btn.disabled=true;
+  try{
+    let taken=false;
+    try{taken=(await getDoc(doc(db,'usernames',username.toLowerCase()))).exists()}catch{}
+    if(taken){btn.disabled=false;return DPO.error('Nom déjà pris','Choisis un autre nom d\u2019utilisateur.')}
+    if(LINK_MODE){await linkSignup(username,mail,pw);btn.disabled=false;return}
+    email=mail;await sendCode(mail);showStep(2);cool();timer();
+    if(!TEST_MODE)DPO.success('Code envoyé','Regarde ta boîte mail, et pense aux spams.');
+  }catch(er){mailError(er)}
+  btn.disabled=false;
+}
+
+async function doVerify(){
+  if(Date.now()>expAt)return DPO.error('Code expiré','Demande un nouveau code.');
+  const code=cs.map(c=>c.value).join('');
+  if(code.length<6)return DPO.error('Code incomplet','Entre les 6 chiffres reçus par e-mail.');
+  const btn=$('#s-verify');btn.disabled=true;
+  try{
+    await checkCode(email,code);
+  }catch(er){
+    btn.disabled=Date.now()>expAt;cs.forEach(c=>c.value='');cs[0].focus();
+    return er.code==='expired'
+      ?DPO.error('Code expiré','Demande un nouveau code.')
+      :er.code==='invalid'
+        ?DPO.error('Code incorrect','Vérifie les chiffres et réessaie.')
+        :DPO.error('Vérification impossible','Réessaie dans un instant.');
+  }
+  /* code bon → création du compte Firebase */
+  const username=$('#s-user').value.trim(),pw=$('#s-pw').value;
+  let cred=null;working=true;
+  try{
+    await setPersistence(auth,browserLocalPersistence);
+    cred=await createUserWithEmailAndPassword(auth,email,pw);
+    await createProfile(cred.user,username);
+    await DPO.success('Compte créé','Bienvenue sur DEV PAPINO OTP, '+username+'.',{duration:2000});
+    location.replace('accueil.html');
+    return;
+  }catch(er){
+    if(cred){try{await deleteUser(cred.user)}catch{}}
+    working=false;btn.disabled=false;
+    if(er.code==='auth/email-already-in-use'){showStep(1);return DPO.error('Compte existant','Un compte existe déjà avec cet e-mail.')}
+    if(er.code==='dpo/name-taken'){showStep(1);return DPO.error('Nom déjà pris','Choisis un autre nom d\u2019utilisateur.')}
+    authError(er);
+  }
+}
+
+form.addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;busy=true;
+  try{await (step===1?doSend():doVerify())}finally{busy=false}
+});
+
+/* ───────── vérification par lien Firebase ───────── */
+async function hasProfile(u){try{return (await getDoc(doc(db,'users',u.uid))).exists()}catch{return true}}
+async function createProfile(u,name){
+  let username=(name||u.displayName||'').trim();
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(username))username=((u.email||'client').split('@')[0].replace(/[^A-Za-z0-9_]/g,'').slice(0,20)||'client').padEnd(3,'0');
+  const ref=doc(db,'users',u.uid);
+  await runTransaction(db,async tx=>{
+    if((await tx.get(ref)).exists())return;
+    const nref=doc(db,'usernames',username.toLowerCase());
+    if((await tx.get(nref)).exists())throw {code:'dpo/name-taken'};
+    tx.set(nref,{uid:u.uid});
+    tx.set(ref,{username,email:u.email,balance:0,createdAt:serverTimestamp()});
+  });
+}
+function showVerify(u){
+  working=true;email=u.email;tab('signup');
+  $('#s-to3').textContent=u.email;showStep(3);cool('#s-resend3');
+}
+async function linkSignup(username,mail,pw){
+  working=true;
+  try{
+    await setPersistence(auth,browserLocalPersistence);
+    const cred=await createUserWithEmailAndPassword(auth,mail,pw);
+    await updateProfile(cred.user,{displayName:username});
+    await sendEmailVerification(cred.user);
+    showVerify(cred.user);
+    DPO.success('E-mail envoyé','Ouvre le lien reçu par e-mail, puis reviens ici.');
+  }catch(er){
+    working=false;
+    if(er.code==='auth/email-already-in-use')DPO.error('Compte existant','Un compte existe déjà avec cet e-mail. Va sur Connexion.');
+    else authError(er);
+  }
+}
+$('#s-done').onclick=async()=>{
+  const u=auth.currentUser,b=$('#s-done');
+  if(!u)return DPO.error('Session expirée','Va sur Connexion pour continuer.');
+  b.disabled=true;
+  try{
+    await reload(u);
+    if(!auth.currentUser.emailVerified){b.disabled=false;return DPO.error('Pas encore vérifié','Ouvre le lien reçu par e-mail, puis réessaie.')}
+    await auth.currentUser.getIdToken(true);
+    await createProfile(auth.currentUser);
+    await DPO.success('Compte prêt','Bienvenue sur DEV PAPINO OTP.',{duration:1800});
+    location.replace('accueil.html');
+  }catch(er){
+    b.disabled=false;
+    if(er.code==='dpo/name-taken'){
+      try{await deleteUser(auth.currentUser)}catch{try{await signOut(auth)}catch{}}
+      working=false;showStep(1);
+      return DPO.error('Nom déjà pris','Choisis un autre nom d\u2019utilisateur et recommence.');
+    }
+    authError(er);
+  }
+};
+$('#s-resend3').onclick=async()=>{
+  const u=auth.currentUser;if(!u)return;
+  try{await sendEmailVerification(u);cool('#s-resend3');DPO.success('E-mail renvoyé','Regarde ta boîte mail et les spams.')}
+  catch(er){er.code==='auth/too-many-requests'?DPO.error('Trop de demandes','Attends quelques minutes avant de renvoyer.'):authError(er)}
+};
+$('#s-back3').onclick=async()=>{
+  const u=auth.currentUser;
+  try{if(u&&!u.emailVerified)await deleteUser(u);else await signOut(auth)}catch{try{await signOut(auth)}catch{}}
+  clearInterval(coolT);working=false;showStep(1);
+};
+
+$('#s-resend').onclick=async()=>{
+  if(busy)return;busy=true;
+  try{await sendCode(email);cool();timer();cs.forEach(c=>c.value='');cs[0].focus();if(!TEST_MODE)DPO.success('Nouveau code envoyé','Le précédent ne fonctionne plus.')}
+  catch(er){mailError(er)}
+  busy=false;
+};
+$('#s-back').onclick=()=>{clearInterval(coolT);clearInterval(tmT);token='';loc=null;showStep(1)};
+
+cs.forEach((c,i)=>{
+  c.addEventListener('input',()=>{
+    c.value=c.value.replace(/\D/g,'').slice(-1);
+    if(c.value&&cs[i+1])cs[i+1].focus();
+    if(cs.every(x=>x.value))submitForm();
+  });
+  c.addEventListener('keydown',e=>{
+    if(e.key==='Backspace'&&!c.value&&cs[i-1]){cs[i-1].focus();cs[i-1].value=''}
+    if(e.key==='ArrowLeft'&&cs[i-1])cs[i-1].focus();
+    if(e.key==='ArrowRight'&&cs[i+1])cs[i+1].focus();
+  });
+  c.addEventListener('paste',e=>{
+    const d=((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\D/g,'').slice(0,6);
+    if(!d)return;e.preventDefault();
+    d.split('').forEach((ch,k)=>cs[k].value=ch);cs[Math.min(d.length,5)].focus();
+    if(d.length===6)submitForm();
+  });
+});
+
+{
+/* fond : tourbillon de particules violet et bleu */
+const cv=$('#fx'),cx=cv.getContext('2d');let W,H,P=[],t=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*d;H=cv.height=innerHeight*d;cx.setTransform(1,0,0,1,0,0)}
+function init(){
+  P=[];const cols=['124,58,237','79,70,229','59,130,246','217,169,255'];
+  for(let i=0;i<260;i++)P.push({a:Math.random()*6.283,r:.18+Math.random()*.34,s:.0006+Math.random()*.0012,z:Math.random()*1.6+.4,c:cols[i%4],o:Math.random()*.7+.2});
+}
+function draw(){
+  cx.clearRect(0,0,W,H);cx.globalCompositeOperation='lighter';
+  const R=Math.min(W,H),mx=W/2,my=H*.42;
+  for(const p of P){
+    if(!still)p.a+=p.s;
+    const wob=Math.sin(p.a*3+t)*.03,rr=(p.r+wob)*R*1.15;
+    const x=mx+Math.cos(p.a)*rr*1.25,y=my+Math.sin(p.a)*rr*.62+Math.sin(p.a*2)*rr*.1;
+    cx.fillStyle=`rgba(${p.c},${p.o})`;cx.beginPath();cx.arc(x,y,p.z*(W>900?1.3:1.1),0,6.283);cx.fill();
+  }
+  cx.globalCompositeOperation='source-over';t+=.004;
+  if(!still)requestAnimationFrame(draw);
+}
+size();init();draw();
+addEventListener('resize',()=>{size();if(still)draw()});
+}
+</script>
+</body>
+</html>
