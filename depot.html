@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEV PAPINO OTP – Dépôt</title>
+<meta name="theme-color" content="#05030f">
+<link rel="icon" href="icons/badge.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="depot">
+<main class="page">
+  <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
+
+  <section><h1>Faire un dépôt</h1><p class="sub">Recharge ton solde pour acheter des numéros.</p></section>
+  <section class="card"><h2>1. Le montant</h2>
+    <div class="chips" id="amounts" style="margin:12px 0"></div>
+    <div class="in"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input id="amt" type="number" inputmode="numeric" min="1" placeholder="Autre montant"></div>
+  </section>
+  <section class="card"><h2 style="margin-bottom:12px">2. Le moyen de paiement</h2>
+    <div class="list" id="methods"></div>
+  </section>
+  <button class="btn" id="go">Continuer</button>
+</main>
+<script src="app.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const AMOUNTS=[500,1000,2000,5000,10000];
+const METHODS=[['Mobile money','Orange Money, Wave, etc.'],['Carte bancaire','Visa, Mastercard'],['Crypto','USDT et autres']];
+const PAYMENT_READY=false; /* passe à true quand ton moyen de paiement est branché */
+let amount=0,method='';
+const A=$('#amounts'),M=$('#methods'),inp=$('#amt');
+AMOUNTS.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');b.textContent=DPO.fmt(v);
+  b.onclick=()=>{amount=v;inp.value='';A.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));DPO.tap()};A.appendChild(b)});
+inp.oninput=()=>{amount=Number(inp.value)||0;A.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'))};
+METHODS.forEach(([n,d])=>{const b=document.createElement('button');b.type='button';b.className='item method';b.setAttribute('aria-pressed','false');
+  b.innerHTML='<div class="av"></div><div class="txt"><b></b><span></span></div>';
+  b.querySelector('.av').textContent=n[0];b.querySelector('b').textContent=n;b.querySelector('span').textContent=d;
+  b.onclick=()=>{method=n;M.querySelectorAll('.method').forEach(c=>c.setAttribute('aria-pressed',c===b));DPO.tap()};M.appendChild(b)});
+$('#go').onclick=()=>{
+  if(amount<1)return DPO.error('Montant manquant','Choisis ou écris le montant à déposer.');
+  if(!method)return DPO.error('Moyen de paiement','Choisis comment tu veux payer.');
+  if(!PAYMENT_READY)return DPO.info('Bientôt disponible','Le paiement n\u2019est pas encore branché. Rien n\u2019a été débité.');
+};
+DPO.ready.then(()=>{});
+</script>
+</body>
+</html>
