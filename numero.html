@@ -15,7 +15,7 @@
 .svc{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s}
 .svc:hover{border-color:var(--lav);box-shadow:0 0 24px rgba(124,58,237,.35)}
 .svc:active{transform:scale(.985)}
-.svc img{width:48px;height:48px;border-radius:50%;flex:none;object-fit:cover;background:rgba(5,3,15,.7);box-shadow:0 0 16px rgba(124,58,237,.35)}
+.svc img{width:52px;height:52px;flex:none;object-fit:contain;filter:drop-shadow(0 0 10px rgba(124,58,237,.45))}
 .svc .go{width:20px;height:20px;color:var(--muted);flex:none}
 
 /* fenêtre d'un service */
@@ -29,7 +29,7 @@
   transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
 .sheet-ov.on .sheet{transform:none}
 .grab{width:44px;height:5px;border-radius:3px;background:rgba(154,147,196,.4);margin:0 auto 18px}
-.sheet .logo-big{width:76px;height:76px;border-radius:50%;object-fit:cover;margin:0 auto 12px;display:block;box-shadow:0 0 34px rgba(124,58,237,.55)}
+.sheet .logo-big{width:84px;height:84px;object-fit:contain;margin:0 auto 12px;display:block;filter:drop-shadow(0 0 18px rgba(124,58,237,.6))}
 .sheet h2{font-size:22px}
 .sheet .empty{margin:14px 0 20px;padding:22px 10px;border:1px dashed var(--line);border-radius:22px;background:rgba(5,3,15,.45)}
 .sheet .empty b{display:block;color:var(--text);font:800 17px Sora,sans-serif;margin-top:4px}
@@ -84,7 +84,7 @@ let last=null;
 SERVICES.forEach(s=>{
   const n=(NUMBERS[s.id]||[]).length;
   const b=document.createElement('button');b.type='button';b.className='item svc';
-  b.innerHTML='<img alt=""><div class="txt"><b></b><span></span></div>'+
+  b.innerHTML='<img alt="" width="52" height="52"><div class="txt"><b></b><span></span></div>'+
     '<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   b.querySelector('img').src=s.logo;
   b.querySelector('b').textContent=s.name;
