@@ -232,7 +232,8 @@ const EMAILJS={publicKey:'',serviceId:'',templateId:''};
 const USE_EJS=!!(EMAILJS.publicKey&&EMAILJS.serviceId&&EMAILJS.templateId);
 const TEST_MODE=false; /* true = le code s'affiche à l'écran, sans e-mail (pour tester seulement) */
 /* Sans EmailJS (et hors mode test), la vérification se fait avec le lien envoyé par Firebase */
-const LINK_MODE=!TEST_MODE&&!USE_EJS;
+const VERIFY=false; /* false = inscription directe, sans vérification d'e-mail. true = avec vérification (code EmailJS ou lien Firebase) */
+const LINK_MODE=VERIFY&&!TEST_MODE&&!USE_EJS;
 const RESEND_S=60;
 const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const $=s=>document.querySelector(s);
@@ -397,6 +398,7 @@ async function doSend(){
     let taken=false;
     try{taken=(await getDoc(doc(db,'usernames',username.toLowerCase()))).exists()}catch{}
     if(taken){btn.disabled=false;return DPO.error('Nom déjà pris','Choisis un autre nom d\u2019utilisateur.')}
+    if(!VERIFY){await directSignup(username,mail,pw);btn.disabled=false;return}
     if(LINK_MODE){await linkSignup(username,mail,pw);btn.disabled=false;return}
     email=mail;await sendCode(mail);showStep(2);cool();timer();
     if(!TEST_MODE)DPO.success('Code envoyé','Regarde ta boîte mail, et pense aux spams.');
@@ -460,6 +462,22 @@ async function createProfile(u,name){
 function showVerify(u){
   working=true;email=u.email;tab('signup');
   $('#s-to3').textContent=u.email;showStep(3);cool('#s-resend3');
+}
+async function directSignup(username,mail,pw){
+  working=true;let cred=null;
+  try{
+    await setPersistence(auth,browserLocalPersistence);
+    cred=await createUserWithEmailAndPassword(auth,mail,pw);
+    await createProfile(cred.user,username);
+    await DPO.success('Compte créé','Bienvenue sur DEV PAPINO OTP, '+username+'.',{duration:1800});
+    location.replace('accueil.html');
+  }catch(er){
+    if(cred){try{await deleteUser(cred.user)}catch{}}
+    working=false;
+    if(er.code==='auth/email-already-in-use')DPO.error('Compte existant','Un compte existe déjà avec cet e-mail. Va sur Connexion.');
+    else if(er.code==='dpo/name-taken')DPO.error('Nom déjà pris','Choisis un autre nom d\u2019utilisateur.');
+    else authError(er);
+  }
 }
 async function linkSignup(username,mail,pw){
   working=true;
