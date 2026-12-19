@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEV PAPINO OTP – Compte</title>
+<meta name="theme-color" content="#05030f">
+<link rel="icon" href="icons/badge.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="compte">
+<main class="page">
+  <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
+
+  <section><h1>Mon compte</h1><p class="sub">Tes informations et tes réglages.</p></section>
+  <section class="card">
+    <div class="kv"><span>Nom</span><b id="u">…</b></div>
+    <div class="kv"><span>E-mail</span><b id="m">…</b></div>
+    <div class="kv"><span>Solde</span><b id="b">…</b></div>
+    <div class="kv"><span>Membre depuis</span><b id="d">…</b></div>
+  </section>
+  <section class="card">
+    <label class="switch"><span>Sons des messages</span><input type="checkbox" id="snd"></label>
+    <button class="btn ghost" id="reset" style="width:100%;margin-top:6px">Changer mon mot de passe</button>
+  </section>
+  <button class="btn danger" id="out">Se déconnecter</button>
+</main>
+<script src="app.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const snd=$('#snd');
+try{snd.checked=localStorage.getItem('dpo_mute')!=='1'}catch{snd.checked=true}
+snd.onchange=()=>{DPO.sound(snd.checked);if(snd.checked)DPO.tap()};
+$('#out').onclick=()=>DPO.logout&&DPO.logout();
+DPO.ready.then(({user,profile})=>{
+  if(!user)return;
+  $('#u').textContent=profile.username;$('#m').textContent=user.email;$('#b').textContent=DPO.fmt(profile.balance);
+  const c=profile.createdAt&&profile.createdAt.toDate?profile.createdAt.toDate():null;
+  $('#d').textContent=c?c.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'—';
+  $('#reset').onclick=async()=>{
+    try{await DPO.fb.A.sendPasswordResetEmail(DPO.auth,user.email);DPO.success('E-mail envoyé','Ouvre ta boîte mail pour choisir un nouveau mot de passe.')}
+    catch{DPO.error('Envoi impossible','Réessaie dans un instant.')}
+  };
+});
+</script>
+</body>
+</html>
