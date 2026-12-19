@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEV PAPINO OTP – Acheter un numéro</title>
+<meta name="theme-color" content="#05030f">
+<link rel="icon" href="icons/badge.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="acheter">
+<main class="page">
+  <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
+
+  <section><h1>Acheter un numéro</h1><p class="sub">Choisis le service et le pays, tu reçois le code ici.</p></section>
+  <section class="card"><h2>1. Le service</h2><div class="chips" id="services" style="margin-top:12px"></div></section>
+  <section class="card"><h2 style="margin-bottom:12px">2. Le pays</h2>
+    <div class="in"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><select id="country" aria-label="Pays"></select></div>
+  </section>
+  <section class="card">
+    <div class="kv"><span>Service</span><b id="sv">—</b></div>
+    <div class="kv"><span>Pays</span><b id="ct">—</b></div>
+    <div class="kv"><span>Ton solde</span><b id="bl">…</b></div>
+    <button class="btn" id="buy" style="width:100%;margin-top:12px">Acheter le numéro</button>
+  </section>
+</main>
+<script src="app.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+/* Remplace ces listes par celles de ton fournisseur quand il sera branché. */
+const SERVICES=['WhatsApp','Telegram','TikTok','Instagram','Facebook','Google','Discord','Snapchat','X (Twitter)','Autre'];
+const COUNTRIES=['Sénégal','Côte d\u2019Ivoire','France','Belgique','Canada','États-Unis','Royaume-Uni'];
+const PROVIDER_READY=false; /* passe à true quand l'API du fournisseur est branchée */
+let service='';
+const box=$('#services'),sel=$('#country');
+SERVICES.forEach(s=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');b.textContent=s;
+  b.onclick=()=>{service=s;box.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));$('#sv').textContent=s;DPO.tap()};box.appendChild(b)});
+COUNTRIES.forEach(c=>{const o=document.createElement('option');o.textContent=c;sel.appendChild(o)});
+const upd=()=>{$('#ct').textContent=sel.value};sel.onchange=upd;upd();
+$('#buy').onclick=()=>{
+  if(!service)return DPO.error('Choisis un service','Sélectionne le service pour lequel tu veux recevoir un code.');
+  if(!PROVIDER_READY)return DPO.info('Bientôt disponible','Le fournisseur de numéros n\u2019est pas encore branché. Rien n\u2019a été débité.');
+};
+DPO.ready.then(({user,profile})=>{if(user)$('#bl').textContent=DPO.fmt(profile.balance)});
+</script>
+</body>
+</html>
