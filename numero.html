@@ -86,7 +86,8 @@ SERVICES.forEach(s=>{
   const b=document.createElement('button');b.type='button';b.className='item svc';
   b.innerHTML='<img alt="" width="52" height="52"><div class="txt"><b></b><span></span></div>'+
     '<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  b.querySelector('img').src=s.logo;
+  const im=b.querySelector('img');im.src=s.logo;
+  im.onerror=()=>{const d=document.createElement('div');d.className='av';d.textContent=s.name[0];im.replaceWith(d)}; /* si l'image manque : lettre du service */
   b.querySelector('b').textContent=s.name;
   b.querySelector('span').textContent=n?n+' numéro'+(n>1?'s':''):'Aucun numéro pour le moment';
   b.onclick=()=>openSheet(s,b);
@@ -94,7 +95,7 @@ SERVICES.forEach(s=>{
 });
 
 function openSheet(s,from){
-  last=from;logo.src=s.logo;logo.alt=s.name;title.textContent=s.name;
+  last=from;logo.style.display='';logo.onerror=()=>{logo.style.display='none'};logo.src=s.logo;logo.alt=s.name;title.textContent=s.name;
   ov.hidden=false;requestAnimationFrame(()=>{ov.classList.add('on');closeBtn.focus({preventScroll:true})});
   if(window.DPO)DPO.tap();
 }
