@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEV PAPINO OTP – Service</title>
+<meta name="theme-color" content="#05030f">
+<link rel="icon" href="icons/badge.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+/* cartes des services */
+.svc{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;padding:18px 16px;transition:transform .15s,border-color .2s,box-shadow .2s}
+.svc:hover{border-color:var(--lav);box-shadow:0 0 24px rgba(124,58,237,.35)}
+.svc:active{transform:scale(.985)}
+.svc img{width:60px;height:60px;flex:none;object-fit:contain;filter:drop-shadow(0 0 10px rgba(124,58,237,.45))}
+.svc .txt b{font:800 18px Sora,sans-serif}
+.svc .go{width:20px;height:20px;color:var(--muted);flex:none}
+.svc .av{width:60px;height:60px;font-size:22px}
+
+/* fenêtre d'achat */
+.sheet-ov{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(3,2,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .25s}
+.sheet-ov[hidden]{display:none}
+.sheet-ov.on{opacity:1}
+.sheet{width:min(100%,560px);max-height:90vh;overflow:auto;
+  background:linear-gradient(180deg,rgba(32,19,74,.98),rgba(11,7,32,.99));border:1px solid var(--line);border-bottom:0;border-radius:30px 30px 0 0;
+  padding:12px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -20px 70px rgba(60,30,160,.45),0 0 80px rgba(124,58,237,.25);
+  transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+.sheet-ov.on .sheet{transform:none}
+.grab{width:44px;height:5px;border-radius:3px;background:rgba(154,147,196,.4);margin:0 auto 18px}
+.sh-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sheet .logo-big{width:72px;height:72px;object-fit:contain;flex:none;filter:drop-shadow(0 0 18px rgba(124,58,237,.6))}
+.sheet h2{font-size:22px}
+.sheet .sub{font-size:14px}
+.sheet .field{margin-bottom:6px}
+.sheet .box{margin:12px 0 18px;padding:4px 16px;border:1px solid var(--line);border-radius:22px;background:rgba(5,3,15,.5)}
+.sheet .row2{margin-top:4px}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-ov{transition:none}}
+</style>
+</head>
+<body data-page="service">
+<main class="page">
+  <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
+
+  <section>
+    <h1>Service</h1>
+    <p class="sub">Choisis le service pour lequel tu veux recevoir un code.</p>
+  </section>
+
+  <section class="list" id="services" aria-label="Services"></section>
+</main>
+
+<div class="sheet-ov" id="ov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+    <div class="grab"></div>
+    <div class="sh-head">
+      <img class="logo-big" id="sh-logo" alt="">
+      <div><h2 id="sh-t"></h2><p class="sub">Numéro virtuel pour recevoir ton code.</p></div>
+    </div>
+
+    <div class="field">
+      <label for="country">Pays du numéro</label>
+      <div class="in">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+        <select id="country"></select>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="kv"><span>Prix</span><b id="price">À définir</b></div>
+      <div class="kv"><span>Ton solde</span><b id="bal">…</b></div>
+    </div>
+
+    <div class="row2">
+      <button class="btn ghost" id="sh-x" type="button">Fermer</button>
+      <button class="btn" id="buy" type="button">Acheter</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="nav.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+
+/* services proposés (logos dans icons/services/) */
+const SERVICES=[
+  {id:'whatsapp',name:'WhatsApp',logo:'icons/services/whatsapp.png'},
+  {id:'telegram',name:'Telegram',logo:'icons/services/telegram.png'}
+];
+/* À remplacer par la liste de ton fournisseur. */
+const COUNTRIES=['Sénégal','Côte d\u2019Ivoire','France','Belgique','Canada','États-Unis','Royaume-Uni'];
+/* Prix par service et par pays, ex. PRICES.whatsapp['France']=500. Vide = « À définir ». */
+const PRICES={whatsapp:{},telegram:{}};
+const PROVIDER_READY=false; /* passe à true quand l'API du fournisseur est branchée */
+
+let current=null,last=null,balance=0;
+const list=$('#services'),ov=$('#ov'),logo=$('#sh-logo'),title=$('#sh-t'),sel=$('#country'),priceEl=$('#price');
+
+/* cherche le logo : icons/services/<id>.png, puis .webp, .jpg, .jpeg, .svg, puis dans icons/ */
+const EXTS=['.png','.webp','.jpg','.jpeg','.svg'];
+function candidates(s){
+  const cap=s.name.replace(/[^A-Za-z]/g,'');
+  const out=[s.logo];
+  ['icons/services/'+s.id,'icons/'+s.id,'icons/services/'+cap,'icons/'+cap].forEach(p=>EXTS.forEach(e=>{const u=p+e;if(!out.includes(u))out.push(u)}));
+  return out;
+}
+function loadLogo(img,s,fail){
+  const l=candidates(s);let i=0;
+  const next=()=>{if(i>=l.length){if(fail)fail();return}img.src=l[i++]};
+  img.onload=()=>{s.ok=img.getAttribute('src');img.onerror=null};
+  img.onerror=next;
+  next();
+}
+
+SERVICES.forEach(s=>{
+  const b=document.createElement('button');b.type='button';b.className='item svc';
+  b.innerHTML='<img alt="" width="60" height="60"><div class="txt"><b></b><span>Recevoir un code par SMS</span></div>'+
+    '<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  b.querySelector('b').textContent=s.name;
+  const im=b.querySelector('img');
+  loadLogo(im,s,()=>{const d=document.createElement('div');d.className='av';d.textContent=s.name[0];im.replaceWith(d)});
+  b.onclick=()=>openSheet(s,b);
+  list.appendChild(b);
+});
+COUNTRIES.forEach(c=>{const o=document.createElement('option');o.textContent=c;sel.appendChild(o)});
+
+function showPrice(){
+  const p=current&&PRICES[current.id]?PRICES[current.id][sel.value]:null;
+  priceEl.textContent=(p||p===0)?DPO.fmt(p):'À définir';
+}
+sel.onchange=showPrice;
+
+function openSheet(s,from){
+  current=s;last=from;
+  logo.style.display='';logo.onerror=()=>{logo.style.display='none'};logo.src=s.ok||s.logo;logo.alt=s.name;
+  title.textContent=s.name;showPrice();
+  ov.hidden=false;requestAnimationFrame(()=>{ov.classList.add('on');$('#sh-x').focus({preventScroll:true})});
+  if(window.DPO)DPO.tap();
+}
+function closeSheet(){
+  ov.classList.remove('on');
+  setTimeout(()=>{ov.hidden=true;if(last)last.focus({preventScroll:true})},260);
+}
+$('#sh-x').onclick=closeSheet;
+ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeSheet()});
+
+$('#buy').onclick=()=>{
+  if(!PROVIDER_READY)return DPO.info('Bientôt disponible','Le fournisseur de numéros n\u2019est pas encore branché. Rien n\u2019a été débité.');
+};
+
+DPO.ready.then(({user,profile})=>{if(user){balance=profile.balance;$('#bal').textContent=DPO.fmt(balance)}});
+</script>
+</body>
+</html>
