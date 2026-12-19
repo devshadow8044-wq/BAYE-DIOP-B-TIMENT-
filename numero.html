@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEV PAPINO OTP – Numéro</title>
+<meta name="theme-color" content="#05030f">
+<link rel="icon" href="icons/badge.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+/* liste des services */
+.svc{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s}
+.svc:hover{border-color:var(--lav);box-shadow:0 0 24px rgba(124,58,237,.35)}
+.svc:active{transform:scale(.985)}
+.svc img{width:48px;height:48px;border-radius:50%;flex:none;object-fit:cover;background:rgba(5,3,15,.7);box-shadow:0 0 16px rgba(124,58,237,.35)}
+.svc .go{width:20px;height:20px;color:var(--muted);flex:none}
+
+/* fenêtre d'un service */
+.sheet-ov{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(3,2,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .25s}
+.sheet-ov[hidden]{display:none}
+.sheet-ov.on{opacity:1}
+.sheet{width:min(100%,560px);max-height:88vh;overflow:auto;text-align:center;
+  background:linear-gradient(180deg,rgba(32,19,74,.98),rgba(11,7,32,.99));border:1px solid var(--line);border-bottom:0;border-radius:30px 30px 0 0;
+  padding:12px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -20px 70px rgba(60,30,160,.45),0 0 80px rgba(124,58,237,.25);
+  transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+.sheet-ov.on .sheet{transform:none}
+.grab{width:44px;height:5px;border-radius:3px;background:rgba(154,147,196,.4);margin:0 auto 18px}
+.sheet .logo-big{width:76px;height:76px;border-radius:50%;object-fit:cover;margin:0 auto 12px;display:block;box-shadow:0 0 34px rgba(124,58,237,.55)}
+.sheet h2{font-size:22px}
+.sheet .empty{margin:14px 0 20px;padding:22px 10px;border:1px dashed var(--line);border-radius:22px;background:rgba(5,3,15,.45)}
+.sheet .empty b{display:block;color:var(--text);font:800 17px Sora,sans-serif;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-ov{transition:none}}
+</style>
+</head>
+<body data-page="numero">
+<main class="page">
+  <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
+
+  <section>
+    <h1>Mes numéros</h1>
+    <p class="sub">Choisis un service pour voir tes numéros et tes codes.</p>
+  </section>
+
+  <section class="list" id="services" aria-label="Services"></section>
+</main>
+
+<div class="sheet-ov" id="ov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+    <div class="grab"></div>
+    <img class="logo-big" id="sh-logo" alt="">
+    <h2 id="sh-t"></h2>
+    <div class="empty">
+      <svg class="ic" width="34" height="34" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>
+      <b>Aucun numéro pour le moment</b>
+      <span class="sub" style="font-size:14px">Tes numéros et tes codes apparaîtront ici.</span>
+    </div>
+    <button class="btn ghost" id="sh-x" type="button" style="width:100%">Fermer</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="nav.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+
+/* services affichés (logo dans icons/services/) */
+const SERVICES=[
+  {id:'whatsapp', name:'WhatsApp',  logo:'icons/services/whatsapp.png'},
+  {id:'telegram', name:'Telegram',  logo:'icons/services/telegram.png'},
+  {id:'tiktok',   name:'TikTok',    logo:'icons/services/tiktok.png'},
+  {id:'facebook', name:'Facebook',  logo:'icons/services/facebook.png'},
+  {id:'instagram',name:'Instagram', logo:'icons/services/instagram.png'}
+];
+/* numéros du client par service : vide pour le moment (sera rempli quand le fournisseur sera branché) */
+const NUMBERS={};
+
+const list=$('#services'),ov=$('#ov'),logo=$('#sh-logo'),title=$('#sh-t'),closeBtn=$('#sh-x');
+let last=null;
+
+SERVICES.forEach(s=>{
+  const n=(NUMBERS[s.id]||[]).length;
+  const b=document.createElement('button');b.type='button';b.className='item svc';
+  b.innerHTML='<img alt=""><div class="txt"><b></b><span></span></div>'+
+    '<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  b.querySelector('img').src=s.logo;
+  b.querySelector('b').textContent=s.name;
+  b.querySelector('span').textContent=n?n+' numéro'+(n>1?'s':''):'Aucun numéro pour le moment';
+  b.onclick=()=>openSheet(s,b);
+  list.appendChild(b);
+});
+
+function openSheet(s,from){
+  last=from;logo.src=s.logo;logo.alt=s.name;title.textContent=s.name;
+  ov.hidden=false;requestAnimationFrame(()=>{ov.classList.add('on');closeBtn.focus({preventScroll:true})});
+  if(window.DPO)DPO.tap();
+}
+function closeSheet(){
+  ov.classList.remove('on');
+  setTimeout(()=>{ov.hidden=true;if(last)last.focus({preventScroll:true})},260);
+}
+closeBtn.onclick=closeSheet;
+ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeSheet()});
+</script>
+</body>
+</html>
