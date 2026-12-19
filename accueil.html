@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DEV PAPINO OTP – Accueil</title>
+<meta name="theme-color" content="#05030f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="accueil">
+<main class="page">
+  <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
+
+  <section>
+    <h1 id="hello">Salut</h1>
+    <p class="sub">Voici ton espace.</p>
+  </section>
+
+  <!-- nav.js place le bouton « Déposer » juste sous cette carte (id="solde") -->
+  <section class="card glow" id="solde">
+    <p class="label">Ton solde</p>
+    <div class="big" id="bal">…</div>
+  </section>
+
+  <section class="card">
+    <h2>Mes numéros</h2>
+    <div class="empty">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><br>
+      Aucun numéro pour l'instant.<br>Appuie sur Service pour en prendre un.
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+<script src="nav.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+DPO.ready.then(({user,profile})=>{
+  if(!user)return;
+  $('#hello').textContent='Salut, '+profile.username;
+  DPO.count($('#bal'),profile.balance);
+});
+</script>
+</body>
+</html>
