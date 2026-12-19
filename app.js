@@ -162,9 +162,13 @@ const P={
   compte:'<circle cx="12" cy="8" r="4"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/>'
 };
 const L={accueil:'Accueil',acheter:'Acheter',depot:'Dépôt',compte:'Compte'};
-const nav=document.createElement('nav');nav.className='bar';nav.setAttribute('aria-label','Navigation');
-nav.innerHTML=Object.keys(P).map(k=>
-  `<a href="${k}.html"${k===page?' aria-current="page"':''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>${L[k]}</a>`).join('');
-nav.addEventListener('click',e=>{if(e.target.closest('a'))DPO.tap()});
-document.body.appendChild(nav);
+const buildBar=()=>{
+  if(document.getElementById('pp-nav')||document.querySelector('script[src*="nav.js"]'))return; /* barre fournie par nav.js */
+  const nav=document.createElement('nav');nav.className='bar';nav.setAttribute('aria-label','Navigation');
+  nav.innerHTML=Object.keys(P).map(k=>
+    `<a href="${k}.html"${k===page?' aria-current="page"':''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>${L[k]}</a>`).join('');
+  nav.addEventListener('click',e=>{if(e.target.closest('a'))DPO.tap()});
+  document.body.appendChild(nav);
+};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildBar);else buildBar();
 })();
