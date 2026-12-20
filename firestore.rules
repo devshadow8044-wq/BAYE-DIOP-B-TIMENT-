@@ -6,9 +6,12 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'papegning02@gmail.com';
+        && request.auth.token.email == 'TON_EMAIL_ADMIN@exemple.com';
     }
     function signedIn() { return request.auth != null; }
+    function notBlocked() {
+      return !(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('blocked', false) == true);
+    }
 
     // Profil client : chacun lit le sien. À la création le solde vaut 0.
     // Seul l'admin peut modifier un profil (créditer un solde, bloquer un compte) ou le supprimer.
@@ -52,14 +55,28 @@ service cloud.firestore {
     // Dépôts : le client peut créer une demande « pending » ; seul l'admin la valide et crédite le solde.
     match /deposits/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'amount', 'method', 'status', 'createdAt'])
+      allow create: if signedIn() && notBlocked()
+        && request.resource.data.keys().hasOnly(['uid', 'amount', 'method', 'status', 'createdAt', 'reference', 'payer'])
+        && (!('payer' in request.resource.data) || request.resource.data.payer.size() <= 20)
+        && (!('reference' in request.resource.data) || request.resource.data.reference.size() <= 60)
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.amount is number
         && request.resource.data.amount > 0
         && request.resource.data.createdAt == request.time;
       allow update, delete: if isAdmin();
+    }
+
+    // Annonce envoyée à tous les clients depuis le bot Telegram : lecture seule pour les clients.
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Mouvements de solde (crédits, débits, dépôts validés) : chacun lit les siens, écrits par le bot.
+    match /transactions/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
     }
 
     match /{document=**} {
