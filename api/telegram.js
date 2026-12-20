@@ -17,32 +17,49 @@ async function sendLong(chat, lines, head) {
 
 const when = t => { try { return t.toDate().toLocaleString('fr-FR', { timeZone: 'UTC' }) + ' UTC'; } catch { return '—'; } };
 
-const HELP = `🛠 <b>Espace admin DEV PAPINO OTP</b>
+const HELP = `╭─────────────────╮
+   🛠 <b>ESPACE ADMIN</b>
+   <i>DEV PAPINO OTP</i>
+╰─────────────────╯
 
-<b>Clients</b>
-/client <code>pseudo|e-mail</code> : fiche d'un client
-/credit <code>pseudo montant [note]</code> : ajouter du solde
-/debit <code>pseudo montant [note]</code> : retirer du solde
-/bloquer <code>pseudo</code> · /debloquer <code>pseudo</code>
-/historique <code>pseudo</code> : derniers mouvements
-/derniers : derniers inscrits · /top : plus gros soldes
+💼 <b>CLIENTS</b>
+┣ /client <code>pseudo</code>  ·  fiche
+┣ /credit <code>pseudo 5000</code>  ·  ajouter
+┣ /debit <code>pseudo 2000</code>  ·  retirer
+┣ /historique <code>pseudo</code>
+┣ /bloquer · /debloquer <code>pseudo</code>
+┗ /derniers  ·  /top
 
-<b>Dépôts et commandes</b>
-/depots : demandes en attente (boutons Valider / Refuser)
-/commandes <code>[nombre]</code> : dernières commandes
-/stats : chiffres du site
+💳 <b>DÉPÔTS & ACHATS</b>
+┣ /depots  ·  dépôts en attente
+┣ /commandes <code>10</code>
+┗ /stats  ·  chiffres du site
 
-<b>Services et prix</b>
-/services : liste des services
-/service_ajouter <code>id Nom</code> (ex. <code>tiktok TikTok</code>)
-/service_on <code>id</code> · /service_off <code>id</code>
-/prix <code>id CODE montant</code> (CODE = pays ISO comme SN, FR, ou * pour tous)
-/prix_liste <code>id</code> · /prix_supprimer <code>id CODE</code>
+🛒 <b>SERVICES & PRIX</b>
+┣ /services
+┣ /service_ajouter <code>id Nom</code>
+┣ /service_on · /service_off <code>id</code>
+┣ /prix <code>id PAYS montant</code>
+┣ /prix_liste <code>id</code>  ·  /prix_supprimer <code>id PAYS</code>
 
-<b>Messages aux clients</b>
-/annonce <code>texte</code> : message affiché à tous sur le site
-/annonce_off : retirer l'annonce`;
+📢 <b>ANNONCES</b>
+┣ /annonce <code>texte</code>
+┗ /annonce_off
 
+👇 <i>Utilise les boutons ci-dessous</i>`;
+
+const KB = { keyboard: [
+  [{ text: '📊 Stats' }, { text: '💳 Dépôts' }],
+  [{ text: '👥 Derniers' }, { text: '🛒 Commandes' }],
+  [{ text: '💲 Prix' }, { text: '🛠 Services' }],
+  [{ text: '🏆 Top soldes' }, { text: '📢 Annonce' }],
+  [{ text: '📖 Aide' }],
+], resize_keyboard: true, is_persistent: true };
+const TEXT_MAP = {
+  '📊 Stats': 'stats', '💳 Dépôts': 'depots', '👥 Derniers': 'derniers', '🛒 Commandes': 'commandes',
+  '🛠 Services': 'services', '🏆 Top soldes': 'top', '📖 Aide': 'aide',
+  '💲 Prix': 'prix_aide', '📢 Annonce': 'annonce_aide',
+};
 const MENU = { reply_markup: { inline_keyboard: [
   [{ text: '📊 Stats', callback_data: 'menu:stats' }, { text: '💳 Dépôts', callback_data: 'menu:depots' }],
   [{ text: '🧾 Commandes', callback_data: 'menu:commandes' }, { text: '🆕 Derniers inscrits', callback_data: 'menu:derniers' }],
@@ -108,8 +125,15 @@ const need = (cond, msg) => { if (!cond) throw new Error(msg); };
 
 /* ───── commandes ───── */
 const CMD = {
-  async aide({ chat }) { await send(chat, HELP, MENU); },
-  async start(c) { await CMD.aide(c); },
+  async aide({ chat }) { await send(chat, HELP, { reply_markup: KB }); },
+  async menu({ chat }) { await send(chat, '✨ <b>Menu admin prêt.</b>\nChoisis une action ci-dessous.', { reply_markup: KB }); },
+  async prix_aide({ chat }) {
+    await send(chat, '💲 <b>Changer un prix</b>\n\nÉcris :\n<code>/prix whatsapp SN 500</code>\n\nPays : code ISO (SN, FR, NO…) ou <code>*</code> pour tous.', { reply_markup: KB });
+  },
+  async annonce_aide({ chat }) {
+    await send(chat, '📢 <b>Annonce</b>\n\nÉcris :\n<code>/annonce Ton message</code>\n\nElle s’affiche à tous les clients sur le site.', { reply_markup: KB });
+  },
+  async start(c) { await CMD.menu(c); },
 
   async stats({ db, admin, chat }) {
     const users = db.collection('users');
@@ -288,8 +312,10 @@ module.exports = async (req, res) => {
     const admin = init(), db = admin.firestore();
     if (cb) await onCallback({ db, admin, cb, chat });
     else if (m && m.text) {
-      const t = m.text.trim().match(/^\/([a-z_]+)(?:@\w+)?\s*([\s\S]*)$/i);
-      if (!t || !CMD[t[1].toLowerCase()]) await send(chat, 'Commande inconnue. Envoie /aide.');
+      const tx = m.text.trim();
+      const t = tx.match(/^\/([a-z_]+)(?:@\w+)?\s*([\s\S]*)$/i);
+      if (TEXT_MAP[tx]) await CMD[TEXT_MAP[tx]]({ db, admin, a: [], rest: '', chat, from });
+      else if (!t || !CMD[t[1].toLowerCase()]) await send(chat, 'Commande inconnue. Envoie /aide.', { reply_markup: KB });
       else {
         const rest = t[2].trim();
         await CMD[t[1].toLowerCase()]({ db, admin, a: rest.split(/\s+/).filter(Boolean), rest, chat, from });
