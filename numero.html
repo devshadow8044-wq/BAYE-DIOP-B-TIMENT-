@@ -235,7 +235,7 @@ const SERVICES=[
 /* Prix par service et par pays : ancien prix barré, prix actuel. La réduction (-%) se calcule toute seule. */
 const PRICE_NUM={tiktok:{NO:{old:1000,now:700}}};
 /* Achat par WhatsApp : mets ici ton numéro WhatsApp (format international, sans +, ex. 221755545742) */
-const BUY_WA='';
+const BUY_WA='221755545742';
 const NUMBERS={
   /* TikTok – Norvège (+47) : mets ici les 50 numéros au format international, ex. '+4741234567' */
   tiktok:{NO:['+4794039945','+4794158014','+4794171341','+4794192947','+4791914333','+4791917660','+4791918953','+4791922872','+4791923967','+4794869778','+4794870530','+4794871243','+4794871284','+4794875616','+4794804065','+4794860223','+4794864214','+4794866811']}
@@ -389,7 +389,17 @@ function openBuy(n,pr,c){
   }else{$('#b-old').textContent='';$('#b-now').textContent='Prix à définir';$('#b-pct').hidden=true}
   $('#b-wa').onclick=()=>{
     if(!BUY_WA){if(window.DPO)DPO.info('Contact bientôt disponible','Le contact WhatsApp n’est pas encore configuré.');return}
-    const txt='Bonjour, je veux acheter ce numéro : '+svc+' · '+c.name+' · '+maskNumber(n)+(pr?' · '+DPO.fmt(pr.now):'')+'. Peux-tu me confirmer le paiement ?';
+    const lines=[
+      '✨ *NOUVELLE DEMANDE D’ACHAT* ✨',
+      '━━━━━━━━━━━━━━',
+      '📱 *Service :* '+svc,
+      '🌍 *Pays :* '+c.name,
+      '🔢 *Numéro :* '+maskNumber(n),
+      pr?'💰 *Prix :* '+DPO.fmt(pr.now)+' (au lieu de '+DPO.fmt(pr.old)+', -'+Math.round((pr.old-pr.now)/pr.old*100)+'%)':'',
+      '━━━━━━━━━━━━━━',
+      '👉 Peux-tu me confirmer le paiement et m’envoyer le code SMS ?'
+    ].filter(Boolean);
+    const txt=lines.join('\n');
     window.open('https://wa.me/'+BUY_WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
   };
   $('#buyov').hidden=false;requestAnimationFrame(()=>$('#buyov').classList.add('on'));
