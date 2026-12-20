@@ -233,6 +233,16 @@ const ov=$('#ov'),sheet=ov.querySelector('.sheet'),logo=$('#sh-logo'),title=$('#
 const vList=$('#v-list'),vDetail=$('#v-detail'),back=$('#back'),q=$('#q'),clr=$('#clr'),box=$('#countries'),none=$('#none'),count=$('#count');
 /* ───── Serveur 1 : pays disponibles avec leur indicatif (code pays, indicatif) ───── */
 const SERVER1=[['SV','+503'],['CI','+225'],['TW','+886'],['GR','+30'],['IL','+972'],['SN','+221'],['KM','+269'],['GH','+233'],['DJ','+253'],['ME','+382'],['TR','+90'],['PA','+507']];
+/* Disponibilité par service (prioritaire sur le serveur) :
+   'serveur' = suit le serveur choisi ; tableau = seulement ces pays ; 'epuise' = aucun pays */
+const SVC={
+  whatsapp:'serveur',
+  telegram:['SN'],
+  tiktok:['NO'],
+  instagram:'epuise',
+  facebook:'serveur'
+};
+const DIAL={SV:'+503',CI:'+225',TW:'+886',GR:'+30',IL:'+972',SN:'+221',KM:'+269',GH:'+233',DJ:'+253',ME:'+382',TR:'+90',PA:'+507',NO:'+47'};
 const S1=SERVER1.map(([code,dial])=>{const c=COUNTRIES.find(x=>x.code===code);return c?Object.assign({},c,{dial,key:c.key+' '+dial.replace(/\D/g,'')}):console.warn('Pays inconnu :',code)}).filter(Boolean);
 /* Serveur 2 : tous les pays, tous marqués « Épuisé » */
 
@@ -241,7 +251,12 @@ const chev='<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M
 
 function build(){
   box.replaceChildren();rows=[];
-  const out=server===2,src=out?COUNTRIES:S1,frag=document.createDocumentFragment();
+  const out=server===2,rule=(current&&SVC[current.id])||'serveur',frag=document.createDocumentFragment();
+  let src;
+  if(rule==='epuise')src=[];
+  else if(Array.isArray(rule)){src=rule.map(code=>{const c=COUNTRIES.find(x=>x.code===code);return c?Object.assign({},c,{dial:DIAL[code]||''}):null}).filter(Boolean)}
+  else src=out?COUNTRIES:S1;
+  const epuise=rule==='epuise';
   src.forEach(c=>{
     const b=document.createElement('button');b.type='button';b.className='crow'+(out?' out':'');
     const n=document.createElement('span');n.className='n';n.textContent=c.name;
@@ -259,12 +274,17 @@ function build(){
   });
   box.appendChild(frag);
 }
+const isEpuise=()=>!!current&&SVC[current.id]==='epuise';
 function filter(){
   const t=norm(q.value);let n=0;
   rows.forEach(c=>{const ok=!t||c.key.includes(t);c.el.hidden=!ok;if(ok)n++});
   count.textContent=n+' pays';
   const empty=n===0;none.hidden=!empty;box.hidden=empty;clr.hidden=!q.value;
-  if(empty)none.innerHTML=(!rows.length&&!t)?'Les pays du Serveur '+server+' arrivent bientôt.':'Aucun pays trouvé.<br>Vérifie l\u2019orthographe.';
+  if(empty){
+    if(isEpuise())none.innerHTML='<b style="color:var(--err)">Épuisé</b><br>Ce service est épuisé pour le moment.';
+    else if(!rows.length&&!t)none.innerHTML='Les pays du Serveur '+server+' arrivent bientôt.';
+    else none.innerHTML='Aucun pays trouvé.<br>Vérifie l\u2019orthographe.';
+  }
 }
 q.addEventListener('input',filter);
 clr.onclick=()=>{q.value='';filter();q.focus()};
