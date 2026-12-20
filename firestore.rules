@@ -56,8 +56,9 @@ service cloud.firestore {
     match /deposits/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn() && notBlocked()
-        && request.resource.data.keys().hasOnly(['uid', 'amount', 'method', 'status', 'createdAt', 'reference', 'payer'])
+        && request.resource.data.keys().hasOnly(['uid', 'amount', 'method', 'status', 'createdAt', 'reference', 'payer', 'country'])
         && (!('payer' in request.resource.data) || request.resource.data.payer.size() <= 20)
+        && (!('country' in request.resource.data) || request.resource.data.country.size() <= 3)
         && (!('reference' in request.resource.data) || request.resource.data.reference.size() <= 60)
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
