@@ -12,11 +12,11 @@
 <link rel="stylesheet" href="style.css">
 <style>
 [hidden]{display:none!important}
-.prog{display:flex;gap:6px;margin-bottom:4px}
-.prog span{flex:1;height:5px;border-radius:3px;background:rgba(139,92,246,.2);transition:background .3s,box-shadow .3s}
+.prog{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:4px}
+.prog span{height:5px;border-radius:3px;background:rgba(139,92,246,.2);transition:background .3s,box-shadow .3s}
 .prog span.on{background:linear-gradient(90deg,var(--violet),var(--blue));box-shadow:0 0 10px rgba(124,58,237,.6)}
-.stepno{font:700 13px Manrope,sans-serif;color:var(--muted);margin-bottom:6px}
-.step-n{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.stepno{font:700 12.5px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--lav);margin-bottom:6px}
+.step-n{margin-bottom:14px}
 .step-n h2{font-size:20px}
 .safe{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:11px 14px;border-radius:18px;font-size:13px;line-height:1.45;color:var(--ok);background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.35)}
 .safe .ic{width:18px;height:18px;color:var(--ok);margin-top:1px}
@@ -28,18 +28,29 @@
 .meth:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.6)}
 .meth small{font-size:11.5px;color:var(--muted);font-weight:500;min-height:14px}
 .pref{position:absolute;left:6px;top:50%;margin-top:-18px;height:36px;display:flex;align-items:center;padding:0 12px;border-radius:999px;background:rgba(124,58,237,.22);color:var(--lav);font:700 14px Manrope,sans-serif}
-.pay-amt{text-align:center;margin:4px 0 14px}
-.pay-amt span{display:block;color:var(--muted);font-size:14px}
-.recv{border:1px solid rgba(110,231,183,.45);border-radius:22px;padding:18px;background:rgba(110,231,183,.06);text-align:center}
-.recv .who{font:800 15px Sora,sans-serif;letter-spacing:.04em}
-.recv .num{display:block;font:800 24px Sora,sans-serif;letter-spacing:.03em;margin:8px 0 14px;font-variant-numeric:tabular-nums;color:#fff;user-select:all}
-.copy-ok{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 26px rgba(16,185,129,.45)}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
 .sum div{padding:10px 8px;border-radius:16px;border:1px solid var(--line);background:rgba(5,3,15,.5);text-align:center;min-width:0}
 .sum span{display:block;font-size:11.5px;color:var(--muted)}
 .sum b{display:block;font:700 13.5px Manrope,sans-serif;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.done{text-align:center;padding:10px 0}
-.done .ic{width:46px;height:46px;color:var(--ok)}
+.acct{border:1px solid rgba(110,231,183,.45);border-radius:22px;padding:16px;background:rgba(110,231,183,.05);margin-bottom:12px}
+.acct .mname{font:800 13px Sora,sans-serif;letter-spacing:.08em;color:var(--ok)}
+.acct .num{display:block;font:800 23px Sora,sans-serif;letter-spacing:.03em;margin:6px 0 4px;font-variant-numeric:tabular-nums;color:#fff;user-select:all}
+.acct .nm{font-size:13.5px;color:var(--muted)}
+.acct .nm b{color:var(--text)}
+.copy-ok{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 26px rgba(16,185,129,.45);height:44px;font-size:14.5px;width:100%;margin-top:12px}
+.done{text-align:center;padding:8px 0}
+.done .ic{width:50px;height:50px;color:var(--ok)}
+.refbox{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(5,3,15,.5);border:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.5}
+.mpanel{margin-top:14px;padding:16px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(5,3,15,.6));animation:mp .35s ease both}
+@keyframes mp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mpanel .mhead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.mpanel .mbig{width:72px;height:72px;flex:none;object-fit:contain;filter:drop-shadow(0 0 14px rgba(124,58,237,.6))}
+.mpanel .mbig-t{width:72px;height:72px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 28px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo))}
+.mpanel h3{font:800 17px Sora,sans-serif}
+.mpanel p{font-size:12.5px;color:var(--muted)}
+.mpanel ol{list-style:none;counter-reset:s;display:grid;gap:8px;padding:0}
+.mpanel li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45}
+.mpanel li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 11.5px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo))}
 .nav2{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-top:4px}
 select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23d9a9ff' stroke-width='2'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center}
 </style>
@@ -48,87 +59,100 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 <main class="page">
   <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
 
-  <div class="prog" id="prog" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="prog" id="prog" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
 
-  <!-- ÉTAPE 1 : montant -->
+  <!-- 1 : montant -->
   <section class="card" data-step="1">
-    <p class="stepno">1 / 5 · Montant</p>
+    <p class="stepno">1 / 6 · Montant</p>
     <div class="step-n"><h2>Combien veux-tu déposer ?</h2></div>
     <div class="chips" id="amounts"></div>
     <div class="in" style="margin-top:12px">
       <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       <input id="amt" type="number" inputmode="numeric" min="1" placeholder="Autre montant">
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Le montant est celui que tu vas envoyer. Ton solde n’augmente qu’après vérification du paiement reçu.</span></div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Ton solde n’augmente qu’une fois le paiement vérifié, et seulement pour le montant reçu.</span></div>
   </section>
 
-  <!-- ÉTAPE 2 : pays -->
+  <!-- 2 : pays -->
   <section class="card" data-step="2" hidden>
-    <p class="stepno">2 / 5 · Pays</p>
+    <p class="stepno">2 / 6 · Pays</p>
     <div class="step-n"><h2>Où es-tu ?</h2></div>
     <div class="in">
       <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
       <select id="country" aria-label="Pays"></select>
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Ton pays détermine les moyens de paiement qui te sont proposés.</span></div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Ton pays détermine les moyens de paiement qui te sont proposés.</span></div>
   </section>
 
-  <!-- ÉTAPE 3 : moyen -->
+  <!-- 3 : moyen -->
   <section class="card" data-step="3" hidden>
-    <p class="stepno">3 / 5 · Moyen</p>
+    <p class="stepno">3 / 6 · Moyen</p>
     <div class="step-n"><h2>Comment paies-tu ?</h2></div>
     <div class="methods">
       <button type="button" class="meth" data-m="Wave" aria-pressed="false"><span class="lg-wrap"></span>Wave<small></small></button>
       <button type="button" class="meth" data-m="Orange Money" aria-pressed="false"><span class="lg-wrap"></span>Orange Money<small></small></button>
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Un moyen grisé n’est pas disponible dans ton pays. Choisis celui que tu utilises réellement.</span></div>
+    <div class="mpanel" id="mpanel" hidden>
+      <div class="mhead"><span id="mlogo"></span><div><h3 id="mtitle"></h3><p>Voici ce qu’il faut faire, dans l’ordre.</p></div></div>
+      <ol id="msteps"></ol>
+    </div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Un moyen grisé n’est pas disponible dans ton pays.</span></div>
   </section>
 
-  <!-- ÉTAPE 4 : ton numéro -->
+  <!-- 4 : ton numéro -->
   <section class="card" data-step="4" hidden>
-    <p class="stepno">4 / 5 · Ton numéro</p>
+    <p class="stepno">4 / 6 · Ton numéro</p>
     <div class="step-n"><h2>Quel numéro enverra l’argent ?</h2></div>
     <div class="in" style="position:relative">
       <svg class="ic" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
       <input id="payer" type="tel" inputmode="tel" placeholder="Ton numéro" autocomplete="tel" style="padding-left:110px">
       <span class="pref" id="dial">+</span>
     </div>
-    <p class="sub" style="font-size:13px;margin:10px 6px 0">Format : indicatif déjà affiché, puis ton numéro sans espaces.</p>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Le paiement doit venir de ce numéro. Sinon, l’équipe ne pourra pas le retrouver et ton dépôt sera retardé.</span></div>
+    <p class="sub" style="font-size:13px;margin:10px 6px 0">Le paiement doit venir de ce numéro, sinon il ne pourra pas être retrouvé.</p>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Ton numéro sert uniquement à retrouver ton paiement.</span></div>
   </section>
 
-  <!-- ÉTAPE 5 : envoi -->
+  <!-- 5 : où envoyer -->
   <section class="card glow" data-step="5" hidden>
-    <p class="stepno">5 / 5 · Envoi</p>
-    <div class="step-n"><h2 id="pay-title">Envoie ton paiement</h2></div>
+    <p class="stepno">5 / 6 · Envoi</p>
+    <div class="step-n"><h2>Envoie ton paiement</h2></div>
     <div class="sum"><div><span>Montant</span><b id="s-amt">—</b></div><div><span>Pays</span><b id="s-ctry">—</b></div><div><span>Moyen</span><b id="s-meth">—</b></div></div>
-    <div class="pay-amt">
-      <span>Montant à envoyer</span>
-      <b class="big" id="pay-amt">0</b>
+    <div class="acct">
+      <div class="mname" id="acct-m">WAVE</div>
+      <span class="num" id="recv">—</span>
+      <div class="nm">Nom : <b>DEV PAPINO</b></div>
+      <button class="btn copy-ok" id="copy" type="button">Copier le numéro</button>
     </div>
-    <div class="recv">
-      <span class="sub" style="font-size:13px">Envoie au compte</span>
-      <div class="who">DEV PAPINO</div>
-      <b class="num" id="recv">—</b>
-      <button class="btn copy-ok" id="copy" type="button" style="height:46px;font-size:15px;width:100%">Copier le numéro</button>
-    </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Envoie exactement le montant affiché, uniquement au compte <b>DEV PAPINO</b>. Toute différence de montant ou de numéro retarde la validation.</span></div>
-    <div class="row2" style="margin-top:16px">
-      <button class="btn ghost" id="paid" type="button" style="display:none"></button>
-    </div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Envoie exactement le montant affiché, au nom <b>DEV PAPINO</b>. Une différence de montant retarde la validation.</span></div>
   </section>
 
+  <!-- 6 : référence du paiement -->
+  <section class="card" data-step="6" hidden>
+    <p class="stepno">6 / 6 · Preuve</p>
+    <div class="step-n"><h2>Entre l’ID de ta transaction</h2></div>
+    <div class="in">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
+      <input id="ref" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="ID ou numéro du reçu">
+    </div>
+    <div class="refbox">Tu le trouves dans le SMS ou le reçu de confirmation après ton paiement. Il ressemble souvent à une suite de chiffres et de lettres.</div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Sans cet ID, ton dépôt peut prendre plus de temps à être vérifié.</span></div>
+  </section>
+
+  <!-- envoyé -->
   <section class="card" id="s-done" hidden>
     <div class="done">
       <svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-      <h2 style="margin-top:8px">Demande enregistrée</h2>
-      <p class="sub" style="margin-top:6px">Ton solde sera mis à jour dès que le paiement est vérifié. Tu verras le mouvement dans ton compte.</p>
+      <h2 style="margin-top:10px">Votre dépôt est en cours de vérification</h2>
+      <p class="sub" style="margin-top:8px">Ton solde sera mis à jour dès que le paiement est validé. Tu peux suivre le statut dans ton historique.</p>
+      <p class="sub" style="margin-top:10px;font-size:13px">Référence : <b id="done-id" style="color:var(--text)"></b></p>
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Garde la preuve de ton paiement (capture ou SMS de confirmation) au cas où la vérification demande un justificatif.</span></div>
-    <a class="btn" href="accueil.html" style="width:100%;margin-top:14px">Retour à l’accueil</a>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Garde la capture de ton paiement au cas où une vérification est demandée.</span></div>
+    <div class="row2" style="margin-top:14px">
+      <a class="btn ghost" href="compte.html#historique">Historique</a>
+      <a class="btn" href="accueil.html">Accueil</a>
+    </div>
   </section>
 
-  <!-- boutons de navigation entre les étapes -->
   <div class="nav2" id="nav">
     <button class="btn ghost" id="prev" type="button">Retour</button>
     <button class="btn" id="next" type="button">Continuer</button>
@@ -140,7 +164,7 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 <script>
 const $=s=>document.querySelector(s);
 
-/* Pays où les moyens existent. Vérifie avant publication. */
+/* Pays où les moyens existent. */
 const COUNTRIES=[
   {code:'SN',name:'Sénégal',dial:'221',wave:true,om:true},
   {code:'CI',name:'Côte d’Ivoire',dial:'225',wave:true,om:true},
@@ -153,21 +177,27 @@ const COUNTRIES=[
   {code:'CD',name:'RD Congo',dial:'243',wave:false,om:true},
   {code:'UG',name:'Ouganda',dial:'256',wave:true,om:false}
 ];
-/* Numéros de réception : ajoute une ligne par pays quand tu as le numéro. */
+/* Numéros de réception par moyen et pays. Ajoute une ligne quand tu as le numéro d'un pays. */
 const RECEIVE={
   'Wave':{SN:'+221 755545742'},
   'Orange Money':{SN:'+221 711192303'}
 };
+const NAME='DEV PAPINO';
 const AMOUNTS=[500,1000,2000,5000,10000];
 const LOGO={'Wave':['icons/payment/wave','icons/wave','icons/Wave'],'Orange Money':['icons/payment/orange-money','icons/orange-money','icons/Orange Money','icons/orange']};
 const EXT=['.png','.webp','.jpg','.jpeg','.svg'];
+const LAST=6;
+const MSTEPS={
+  'Wave':['Ouvre l’application Wave sur ton téléphone.','Envoie le montant au numéro DEV PAPINO affiché à l’étape 5.','Garde le reçu Wave : tu y trouveras l’ID de transaction pour l’étape 6.'],
+  'Orange Money':['Ouvre l’application Orange Money ou ton menu USSD.','Envoie le montant au numéro DEV PAPINO affiché à l’étape 5.','Garde le SMS de confirmation : tu y trouveras l’ID de transaction pour l’étape 6.']
+};
 
-let step=1,amount=0,method=null,country=null;
+let step=1,amount=0,method=null,country=null,doneId='';
 const inp=$('#amt'),sel=$('#country'),pay=$('#payer'),dialEl=$('#dial');
 const mBtn=m=>document.querySelector('.meth[data-m="'+m+'"]');
 const cur=()=>COUNTRIES.find(x=>x.code===country);
+const recvOf=()=>((RECEIVE[method]||{})[country]||'');
 
-/* montants */
 AMOUNTS.forEach(v=>{
   const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');
   b.textContent=DPO.fmt(v);
@@ -176,12 +206,10 @@ AMOUNTS.forEach(v=>{
 });
 inp.oninput=()=>{amount=Number(inp.value)||0;document.querySelectorAll('#amounts .chip').forEach(c=>c.setAttribute('aria-pressed','false'))};
 
-/* pays */
 const ph=document.createElement('option');ph.value='';ph.textContent='Choisis ton pays';sel.appendChild(ph);
 COUNTRIES.forEach(c=>{const o=document.createElement('option');o.value=c.code;o.textContent=c.name+' (+'+c.dial+')';sel.appendChild(o)});
 sel.onchange=()=>{country=sel.value||null;refreshMethods();DPO.tap()};
 
-/* logos avec secours (lettre) */
 function logoFor(btn,m){
   const wrap=btn.querySelector('.lg-wrap'),list=[];
   LOGO[m].forEach(p=>EXT.forEach(e=>list.push(p+e)));
@@ -192,10 +220,21 @@ function logoFor(btn,m){
 }
 document.querySelectorAll('.meth').forEach(b=>{
   logoFor(b,b.dataset.m);
-  b.onclick=()=>{method=b.dataset.m;document.querySelectorAll('.meth').forEach(x=>x.setAttribute('aria-pressed',x===b));DPO.tap()};
+  b.onclick=()=>{method=b.dataset.m;document.querySelectorAll('.meth').forEach(x=>x.setAttribute('aria-pressed',x===b));showMethod(method);DPO.tap()};
 });
 
-/* moyens actifs selon le pays */
+function showMethod(m){
+  const p=$('#mpanel');
+  $('#mtitle').textContent=m;
+  $('#msteps').replaceChildren(...MSTEPS[m].map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
+  /* logo grand format : même image que sur le bouton, sinon la lettre */
+  const src=document.querySelector('.meth[data-m="'+m+'"] img.lg');
+  const holder=$('#mlogo');holder.replaceChildren();
+  if(src&&src.naturalWidth){const im=document.createElement('img');im.className='mbig';im.alt=m;im.src=src.src;holder.appendChild(im)}
+  else{const d=document.createElement('span');d.className='mbig-t';d.textContent=m[0];holder.appendChild(d)}
+  p.hidden=false;
+}
+
 function refreshMethods(){
   const c=cur();
   ['Wave','Orange Money'].forEach(m=>{
@@ -206,36 +245,29 @@ function refreshMethods(){
   dialEl.textContent=c?'+'+c.dial:'+';
 }
 
-/* étapes */
-const LAST=5;
 function show(n){
   step=n;
   document.querySelectorAll('[data-step]').forEach(s=>s.hidden=Number(s.dataset.step)!==n);
   $('#s-done').hidden=true;
   document.querySelectorAll('#prog span').forEach((s,i)=>s.classList.toggle('on',i<n));
-  $('#prev').hidden=n===1;
-  $('#nav').hidden=false;
-  $('#next').textContent=n===LAST?'J’ai envoyé le paiement':'Continuer';
-  if(n===LAST){
-    const c=cur(),recv=((RECEIVE[method]||{})[country]);
-    $('#pay-title').textContent='Paiement '+method;
-    $('#pay-amt').textContent=DPO.fmt(amount);
-    $('#recv').textContent=recv||'Numéro bientôt disponible';
+  $('#prev').hidden=n===1;$('#nav').hidden=false;
+  $('#next').textContent=n===5?'J’ai payé':n===LAST?'Envoyer ma demande':'Continuer';
+  if(n===5){
+    const c=cur(),r=recvOf();
+    $('#acct-m').textContent=(method||'').toUpperCase();
+    $('#recv').textContent=r||'Numéro bientôt disponible';
+    $('#copy').disabled=!r;
     $('#s-amt').textContent=DPO.fmt(amount);$('#s-ctry').textContent=c?c.name:'—';$('#s-meth').textContent=method||'—';
-    $('#copy').disabled=!recv;
-    $('#next').disabled=!recv;
-  }else $('#next').disabled=false;
+  }
+  $('#next').disabled=n===5&&!recvOf();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function check(n){
   if(n===1&&amount<1)return DPO.error('Montant requis','Choisis un montant ou saisis-le dans le champ.');
   if(n===2&&!country)return DPO.error('Pays requis','Sélectionne le pays où tu te trouves.');
-  if(n===3&&!method)return DPO.error('Moyen requis','Sélectionne Wave ou Orange Money (les moyens disponibles sont actifs).');
-  if(n===4){
-    const c=cur();
-    if(pay.value.replace(/\D/g,'').length<6)return DPO.error('Numéro incomplet','Saisis le numéro complet qui enverra le paiement.');
-    if(!c)return DPO.error('Pays requis','Retourne à l’étape 2.');
-  }
+  if(n===3&&!method)return DPO.error('Moyen requis','Sélectionne Wave ou Orange Money.');
+  if(n===4&&pay.value.replace(/\D/g,'').length<6)return DPO.error('Numéro incomplet','Saisis le numéro complet qui enverra le paiement.');
+  if(n===6&&$('#ref').value.trim().length<6)return DPO.error('ID requis','Entre l’ID ou le numéro du reçu (au moins 6 caractères).');
   return true;
 }
 $('#next').onclick=async()=>{
@@ -245,34 +277,34 @@ $('#next').onclick=async()=>{
 };
 $('#prev').onclick=()=>show(Math.max(1,step-1));
 
-/* copie */
 $('#copy').onclick=async()=>{
-  const t=((RECEIVE[method]||{})[country]||'').replace(/\s/g,'');
+  const t=recvOf().replace(/\s/g,'');
   if(!t)return;
   try{await navigator.clipboard.writeText(t);DPO.success('Numéro copié',t,{duration:1800})}
   catch{DPO.info('Copie indisponible','Note le numéro : '+t)}
 };
 
-/* envoi */
 async function send(){
   if(!DPO.user)return DPO.error('Chargement','Réessaie dans un instant.');
   const b=$('#next');b.disabled=true;
   try{
-    const {F}=DPO.fb,u=DPO.user,c=cur();
+    const {F}=DPO.fb,u=DPO.user,c=cur(),ref=$('#ref').value.trim().slice(0,60);
     const doc=await F.addDoc(F.collection(DPO.db,'deposits'),{
-      uid:u.uid,amount,method,status:'pending',country:c.code,
+      uid:u.uid,amount,method,status:'pending',country:c.code,reference:ref,
       payer:'+'+c.dial+pay.value.replace(/\D/g,'').slice(0,15),
       createdAt:F.serverTimestamp()
     });
     try{await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await u.getIdToken()},body:JSON.stringify({depositId:doc.id})})}catch{}
+    doneId=ref;
     document.querySelectorAll('[data-step]').forEach(s=>s.hidden=true);
+    $('#done-id').textContent=ref;
     $('#s-done').hidden=false;$('#nav').hidden=true;
     document.querySelectorAll('#prog span').forEach(s=>s.classList.add('on'));
     window.scrollTo({top:0,behavior:'smooth'});
   }catch(e){
     DPO.error('Demande non envoyée','Vérifie ta connexion puis appuie à nouveau sur Envoyer.');
-    b.disabled=false;
   }
+  b.disabled=false;
 }
 show(1);
 </script>
