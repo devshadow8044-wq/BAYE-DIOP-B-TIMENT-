@@ -74,6 +74,8 @@
 .srv span{font-size:12.5px;color:var(--muted)}
 .srv[aria-pressed=true]{border-color:var(--lav);background:linear-gradient(160deg,rgba(124,58,237,.35),rgba(79,70,229,.2));box-shadow:0 0 0 1px var(--lav),0 0 28px rgba(124,58,237,.5)}
 .srv[aria-pressed=true] span{color:var(--text)}
+.srv .soldout{color:var(--err);font-weight:700}
+.srv[data-s="2"]{opacity:.8}
 
 /* indicatif et numéros masqués */
 .dial{flex:none;font:700 13px Manrope,sans-serif;color:var(--lav);background:rgba(124,58,237,.18);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
@@ -109,7 +111,7 @@
       </button>
       <button class="srv" type="button" data-s="2" aria-pressed="false">
         <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/><path d="M7 7.25h.01M7 16.75h.01"/></svg>
-        <b>Serveur 2</b><span>Tous les pays</span>
+        <b>Serveur 2</b><span class="soldout">Épuisé</span>
       </button>
     </div>
   </section>
@@ -269,6 +271,10 @@ clr.onclick=()=>{q.value='';filter();q.focus()};
 
 /* choix du serveur */
 document.querySelectorAll('.srv').forEach(b=>b.onclick=()=>{
+  if(b.dataset.s==='2'){ /* Serveur 2 épuisé : message d'erreur, on reste sur le Serveur 1 */
+    if(window.DPO)DPO.error('Épuisé','Le Serveur 2 est épuisé pour le moment. Utilise le Serveur 1.');
+    return;
+  }
   server=Number(b.dataset.s);
   document.querySelectorAll('.srv').forEach(x=>x.setAttribute('aria-pressed',x===b));
   if(window.DPO)DPO.tap();
