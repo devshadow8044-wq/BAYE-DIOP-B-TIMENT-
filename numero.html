@@ -241,7 +241,10 @@ const SERVICES=[
 const PRICE_NUM={tiktok:{NO:{old:1000,now:700}}};
 /* Achat par WhatsApp : mets ici ton numéro WhatsApp (format international, sans +, ex. 221755545742) */
 const BUY_WA='221755545742';
-const NUMBERS={
+/* Numéros en direct : ajoutés et vendus depuis le bot Telegram (collection « numbers »). */
+let LIVE={};
+const getNums=(svc,code)=>((LIVE[svc]||{})[code])||[];
+const NUMBERS_STATIC={
   /* TikTok – Norvège (+47) : mets ici les 50 numéros au format international, ex. '+4741234567' */
   tiktok:{NO:['+4794039945','+4794158014','+4794171341','+4794192947','+4791914333','+4791917660','+4791918953','+4791922872','+4791923967','+4794869778','+4794870530','+4794871243','+4794871284','+4794875616','+4794804065','+4794860223','+4794864214','+4794866811']}
 };
@@ -288,20 +291,21 @@ function loadLogo(img,s,fail){
 }
 
 /* ───── liste des services ───── */
-const list=$('#services');
+const list=$('#services');const svcEls={};
 SERVICES.forEach(s=>{
   const b=document.createElement('button');b.type='button';b.className='item svc';
   b.innerHTML='<img alt="" width="52" height="52"><div class="txt"><b></b><span>Aucun numéro pour le moment</span></div>'+
     '<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   b.querySelector('b').textContent=s.name;
-  const total=Object.values(NUMBERS[s.id]||{}).reduce((n,l)=>n+l.length,0);
+  const total=Object.values(LIVE[s.id]||{}).reduce((n,l)=>n+l.length,0);
+  b.dataset.svc=s.id;
   const cnt=b.querySelector('.txt span');
   if(total){cnt.className='live';cnt.textContent=total+' numéro'+(total>1?'s':'')+' disponible'+(total>1?'s':'')}
   else cnt.textContent='Aucun numéro pour le moment';
   const im=b.querySelector('img');
   loadLogo(im,s,()=>{const d=document.createElement('div');d.className='av';d.textContent=s.name[0];im.replaceWith(d)});
   b.onclick=()=>openSheet(s,b);
-  list.appendChild(b);
+  svcEls[s.id]=b;list.appendChild(b);
 });
 
 /* ───── fenêtre : pays + recherche ───── */
@@ -380,6 +384,28 @@ function showList(){
   vDetail.hidden=true;vList.hidden=false;back.hidden=true;
   sub.textContent='Serveur '+server+' · Choisis un pays';
 }
+function refreshLive(){
+  Object.keys(svcEls).forEach(id=>{
+    const b=svcEls[id],cnt=b.querySelector('.txt span');
+    const total=Object.values(LIVE[id]||{}).reduce((n,l)=>n+l.length,0);
+    if(total){cnt.className='live';cnt.textContent=total+' numéro'+(total>1?'s':'')+' disponible'+(total>1?'s':'')}
+    else{cnt.className='';cnt.textContent='Aucun numéro pour le moment'}
+  });
+  if(lastPick&&!$('#v-detail').hidden)pickCountry(lastPick);
+}
+function startLive(){
+  if(!window.DPO||!DPO.db)return setTimeout(startLive,300);
+  const {F}=DPO.fb;
+  const q=F.query(F.collection(DPO.db,'numbers'),F.where('status','==','available'));
+  F.onSnapshot(q,snap=>{
+    LIVE={};
+    snap.forEach(d=>{const x=d.data();if(!x.service||!x.country||!x.number)return;
+      const byS=(LIVE[x.service]=LIVE[x.service]||{});(byS[x.country]=byS[x.country]||[]).push(x.number)});
+    refreshLive();
+  },()=>{});
+}
+startLive();
+
 function openBuy(n,pr,c){
   const svc=(current&&current.name)||'';
   const fl=$('#b-flag');fl.replaceChildren(flag(c.code));
@@ -462,11 +488,13 @@ function closeBuy(){
 $('#b-x').onclick=closeBuy;
 $('#buyov').addEventListener('click',e=>{if(e.target.id==='buyov')closeBuy()});
 
+let lastPick=null;
 function pickCountry(c){
   $('#d-flag').replaceChildren(flag(c.code));
   $('#d-name').textContent=c.name;
   $('#d-dial').textContent=c.dial||'';
-  const nums=((NUMBERS[current&&current.id]||{})[c.code])||[],nb=$('#d-nums');
+  lastPick=c;
+  const nums=getNums(current&&current.id,c.code),nb=$('#d-nums');
   nb.replaceChildren();
   nums.forEach(n=>{
     const r=document.createElement('div');r.className='numrow';
