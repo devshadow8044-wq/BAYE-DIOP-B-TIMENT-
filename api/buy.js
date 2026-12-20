@@ -27,6 +27,10 @@ module.exports = async (req, res) => {
     const uref = db.collection('users').doc(uid);
     const orderRef = db.collection('orders').doc();
     const result = await db.runTransaction(async tx => {
+      /* le numéro doit encore être disponible, puis il est marqué vendu */
+      const nq = db.collection('numbers').where('number', '==', number).where('status', '==', 'available').limit(1);
+      const ns = await tx.get(nq);
+      if (ns.empty) throw Object.assign(new Error('sold'), { code: 'sold' });
       const u = await tx.get(uref);
       if (!u.exists) throw Object.assign(new Error('user'), { code: 'user' });
       const d = u.data();
@@ -35,6 +39,7 @@ module.exports = async (req, res) => {
       if (cur < price) throw Object.assign(new Error('funds'), { code: 'funds', balance: cur });
       const next = cur - price;
       tx.update(uref, { balance: next });
+      tx.update(ns.docs[0].ref, { status: 'sold', soldTo: uid, soldAt: admin.firestore.FieldValue.serverTimestamp() });
       tx.set(db.collection('transactions').doc(), {
         uid, amount: -price, type: 'purchase', note: service + ' · ' + country + ' · ' + number,
         by: 'site', balanceAfter: next, createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -59,6 +64,7 @@ module.exports = async (req, res) => {
   } catch (e) {
     if (e.code === 'funds') return res.status(402).json({ ok: false, error: 'funds', balance: e.balance });
     if (e.code === 'blocked') return res.status(403).json({ ok: false, error: 'blocked' });
+    if (e.code === 'sold') return res.status(409).json({ ok: false, error: 'sold' });
     if (e.code === 'user') return res.status(404).json({ ok: false, error: 'user' });
     console.error('buy', e && e.message);
     return res.status(500).json({ ok: false, error: 'server' });
