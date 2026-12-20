@@ -10,42 +10,169 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+[hidden]{display:none!important}
+.step-n{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.step-n i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 12px Sora,sans-serif;font-style:normal;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo));box-shadow:0 0 12px rgba(124,58,237,.55)}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.meth{display:grid;justify-items:center;gap:8px;padding:16px 10px;border:1px solid var(--line);border-radius:24px;background:rgba(5,3,15,.55);color:var(--text);font:600 14px Manrope,sans-serif;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+.meth .av{width:44px;height:44px;font-size:18px}
+.meth[aria-pressed=true]{border-color:var(--lav);background:linear-gradient(160deg,rgba(124,58,237,.35),rgba(79,70,229,.2));box-shadow:0 0 0 1px var(--lav),0 0 26px rgba(124,58,237,.45)}
+.pref{position:absolute;left:6px;top:50%;margin-top:-18px;height:36px;display:flex;align-items:center;padding:0 12px;border-radius:999px;background:rgba(124,58,237,.22);color:var(--lav);font:700 14px Manrope,sans-serif}
+.pref-in{padding-left:96px!important}
+.pay-amt{text-align:center;margin:6px 0 16px}
+.pay-amt span{display:block;color:var(--muted);font-size:14px}
+.pay-box{border:1px dashed var(--line);border-radius:22px;padding:18px;background:rgba(5,3,15,.5);text-align:center}
+.pay-box b.num{display:block;font:800 22px Sora,sans-serif;letter-spacing:.04em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.warn{margin-top:14px;padding:12px 14px;border-radius:18px;font-size:13.5px;color:var(--err);background:rgba(255,123,156,.1);border:1px solid rgba(255,123,156,.4)}
+.done{text-align:center;padding:10px 0}
+.done .ic{width:46px;height:46px;color:var(--ok)}
+</style>
 </head>
 <body data-page="depot">
 <main class="page">
   <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
 
-  <section><h1>Faire un dépôt</h1><p class="sub">Recharge ton solde pour acheter des numéros.</p></section>
-  <section class="card"><h2>1. Le montant</h2>
-    <div class="chips" id="amounts" style="margin:12px 0"></div>
-    <div class="in"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input id="amt" type="number" inputmode="numeric" min="1" placeholder="Autre montant"></div>
+  <!-- ÉTAPES 1 à 3 : montant, moyen, numéro -->
+  <div id="s-form">
+    <section>
+      <h1>Faire un dépôt</h1>
+      <p class="sub">Recharge ton solde en quelques étapes.</p>
+    </section>
+
+    <section class="card">
+      <div class="step-n"><i>1</i><h2>Le montant</h2></div>
+      <div class="chips" id="amounts"></div>
+      <div class="in" style="margin-top:12px">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <input id="amt" type="number" inputmode="numeric" min="1" placeholder="Autre montant">
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="step-n"><i>2</i><h2>Le moyen de paiement</h2></div>
+      <div class="methods" id="methods">
+        <button type="button" class="meth" data-m="Wave" data-prefix="+221" aria-pressed="false"><span class="av">W</span>Wave</button>
+        <button type="button" class="meth" data-m="Orange Money" data-prefix="+221" aria-pressed="false"><span class="av">O</span>Orange Money</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="step-n"><i>3</i><h2>Ton numéro de paiement</h2></div>
+      <div class="in" style="position:relative">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+        <input id="payer" class="pref-in" type="tel" inputmode="tel" placeholder="Numéro qui envoie l'argent" autocomplete="tel">
+        <span class="pref" id="pref">+221</span>
+      </div>
+      <p class="sub" style="font-size:13px;margin:10px 6px 0">Envoie l'argent depuis ce numéro, sinon ta demande ne sera pas reconnue.</p>
+    </section>
+
+    <button class="btn" id="confirm" type="button">Confirmer</button>
+  </div>
+
+  <!-- ÉTAPE 4 : où envoyer l'argent -->
+  <section class="card glow" id="s-pay" hidden>
+    <div class="step-n"><i>4</i><h2 id="pay-title">Paiement</h2></div>
+    <div class="pay-amt">
+      <span>Montant à envoyer</span>
+      <b class="big" id="pay-amt">0</b>
+    </div>
+    <div class="pay-box">
+      <span class="sub" style="font-size:14px">Envoie exactement ce montant au numéro</span>
+      <b class="num" id="recv">—</b>
+      <button class="btn ghost" id="copy" type="button" style="margin-top:10px;height:44px;font-size:14px">Copier le numéro</button>
+    </div>
+    <div class="warn">Vérifie le numéro avant d'envoyer. Un envoi vers un mauvais numéro ne peut pas être récupéré.</div>
+    <div class="row2" style="margin-top:16px">
+      <button class="btn ghost" id="back" type="button">Retour</button>
+      <button class="btn" id="paid" type="button">J'ai payé</button>
+    </div>
   </section>
-  <section class="card"><h2 style="margin-bottom:12px">2. Le moyen de paiement</h2>
-    <div class="list" id="methods"></div>
+
+  <!-- ÉTAPE 5 : demande envoyée -->
+  <section class="card" id="s-done" hidden>
+    <div class="done">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <h2 style="margin-top:8px">Demande envoyée</h2>
+      <p class="sub" style="margin-top:6px">Ton solde sera crédité dès que ton paiement est vérifié. Tu seras prévenu sur le site.</p>
+    </div>
+    <a class="btn" href="accueil.html" style="width:100%;margin-top:12px">Retour à l'accueil</a>
   </section>
-  <button class="btn" id="go">Continuer</button>
 </main>
+
 <script src="app.js"></script>
 <script src="nav.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const AMOUNTS=[500,1000,2000,5000,10000];
-const METHODS=[['Mobile money','Orange Money, Wave, etc.'],['Carte bancaire','Visa, Mastercard'],['Crypto','USDT et autres']];
-const PAYMENT_READY=false; /* passe à true quand ton moyen de paiement est branché */
-let amount=0,method='';
-const A=$('#amounts'),M=$('#methods'),inp=$('#amt');
-AMOUNTS.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');b.textContent=DPO.fmt(v);
-  b.onclick=()=>{amount=v;inp.value='';A.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));DPO.tap()};A.appendChild(b)});
-inp.oninput=()=>{amount=Number(inp.value)||0;A.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'))};
-METHODS.forEach(([n,d])=>{const b=document.createElement('button');b.type='button';b.className='item method';b.setAttribute('aria-pressed','false');
-  b.innerHTML='<div class="av"></div><div class="txt"><b></b><span></span></div>';
-  b.querySelector('.av').textContent=n[0];b.querySelector('b').textContent=n;b.querySelector('span').textContent=d;
-  b.onclick=()=>{method=n;M.querySelectorAll('.method').forEach(c=>c.setAttribute('aria-pressed',c===b));DPO.tap()};M.appendChild(b)});
-$('#go').onclick=()=>{
-  if(amount<1)return DPO.error('Montant manquant','Choisis ou écris le montant à déposer.');
-  if(!method)return DPO.error('Moyen de paiement','Choisis comment tu veux payer.');
-  if(!PAYMENT_READY)return DPO.info('Bientôt disponible','Le paiement n\u2019est pas encore branché. Rien n\u2019a été débité.');
+
+/* À REMPLIR : le numéro qui reçoit l'argent, pour chaque moyen de paiement */
+const RECEIVE={
+  'Wave':'+221 XX XXX XX XX',
+  'Orange Money':'+221 XX XXX XX XX'
 };
+const AMOUNTS=[500,1000,2000,5000,10000];
+
+let amount=0,method=null;
+const A=$('#amounts'),inp=$('#amt'),pay=$('#payer');
+
+AMOUNTS.forEach(v=>{
+  const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');
+  b.textContent=DPO.fmt(v);
+  b.onclick=()=>{amount=v;inp.value='';A.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));DPO.tap()};
+  A.appendChild(b);
+});
+inp.oninput=()=>{amount=Number(inp.value)||0;A.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'))};
+
+document.querySelectorAll('.meth').forEach(b=>b.onclick=()=>{
+  method=b.dataset.m;
+  document.querySelectorAll('.meth').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('#pref').textContent=b.dataset.prefix;
+  DPO.tap();
+});
+
+function showStep(id){
+  ['#s-form','#s-pay','#s-done'].forEach(s=>$(s).hidden=s!==id);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+$('#confirm').onclick=()=>{
+  if(amount<1)return DPO.error('Montant manquant','Choisis ou écris le montant à déposer.');
+  if(!method)return DPO.error('Moyen de paiement','Choisis Wave ou Orange Money.');
+  const digits=pay.value.replace(/\D/g,'');
+  if(digits.length<8)return DPO.error('Numéro incomplet','Entre le numéro qui va envoyer l\u2019argent.');
+  $('#pay-title').textContent='Paiement '+method;
+  $('#pay-amt').textContent=DPO.fmt(amount);
+  $('#recv').textContent=RECEIVE[method]||'—';
+  showStep('#s-pay');
+};
+
+$('#back').onclick=()=>showStep('#s-form');
+
+$('#copy').onclick=async()=>{
+  const t=RECEIVE[method]||'';
+  try{await navigator.clipboard.writeText(t.replace(/\s/g,''));DPO.success('Copié','Le numéro est copié.',{duration:1500})}
+  catch{DPO.info('Copie impossible','Note le numéro à la main.')}
+};
+
+$('#paid').onclick=async()=>{
+  const b=$('#paid');
+  if(!DPO.user)return DPO.error('Chargement','Réessaie dans un instant.');
+  b.disabled=true;
+  try{
+    const {F}=DPO.fb,u=DPO.user;
+    const doc=await F.addDoc(F.collection(DPO.db,'deposits'),{
+      uid:u.uid,amount,method,status:'pending',
+      payer:'+'+pay.value.replace(/\D/g,''),
+      createdAt:F.serverTimestamp()
+    });
+    try{await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await u.getIdToken()},body:JSON.stringify({depositId:doc.id})})}catch{}
+    showStep('#s-done');
+  }catch(e){
+    DPO.error('Envoi impossible','Ta demande n\u2019a pas pu être envoyée. Réessaie dans un instant.');
+  }
+  b.disabled=false;
+};
+
 DPO.ready.then(()=>{});
 </script>
 </body>
