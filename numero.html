@@ -228,6 +228,8 @@ SERVICES.forEach(s=>{
   b.innerHTML='<img alt="" width="52" height="52"><div class="txt"><b></b><span>Aucun numéro pour le moment</span></div>'+
     '<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   b.querySelector('b').textContent=s.name;
+  const total=Object.values(NUMBERS[s.id]||{}).reduce((n,l)=>n+l.length,0);
+  b.querySelector('.txt span').textContent=total?total+' numéro'+(total>1?'s':'')+' disponible'+(total>1?'s':''):'Aucun numéro pour le moment';
   const im=b.querySelector('img');
   loadLogo(im,s,()=>{const d=document.createElement('div');d.className='av';d.textContent=s.name[0];im.replaceWith(d)});
   b.onclick=()=>openSheet(s,b);
