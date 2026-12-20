@@ -173,6 +173,8 @@ const SERVICES=[
 ];
 /* Numéros disponibles : NUMBERS[service][code pays] = ['+30412346788', …]. Ils s'affichent masqués : +304••••6788.
    Vide pour le moment. Exemple : const NUMBERS={whatsapp:{GR:['+30412346788']}}; */
+/* Achat par WhatsApp : mets ici ton numéro WhatsApp (format international, sans +, ex. 221755545742) */
+const BUY_WA='';
 const NUMBERS={
   /* TikTok – Norvège (+47) : mets ici les 50 numéros au format international, ex. '+4741234567' */
   tiktok:{NO:[]}
@@ -319,7 +321,11 @@ function pickCountry(c){
     r.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><b></b><button type="button" class="btn buy-n" style="height:38px;padding:0 16px;font-size:13.5px">Acheter</button>';
     r.querySelector('b').textContent=maskNumber(n);
     r.querySelector('.buy-n').onclick=()=>{
-      if(window.DPO)DPO.info('Acheter ce numéro','Numéro '+maskNumber(n)+' · Le fournisseur n’est pas encore branché. Rien n’a été débité.');
+      if(!BUY_WA){if(window.DPO)DPO.info('Achat bientôt disponible','Le contact WhatsApp n’est pas encore configuré.');return}
+      const svc=(current&&current.name)||'';
+      const txt='Bonjour, je veux acheter ce numéro : '+svc+' · Norvège · '+maskNumber(n)+'. Peux-tu me confirmer le prix et le paiement ?';
+      if(window.DPO)DPO.tap();
+      window.open('https://wa.me/'+BUY_WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
     };
     nb.appendChild(r);
   });
