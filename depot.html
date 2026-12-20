@@ -34,6 +34,10 @@
 .recv .who{font:800 15px Sora,sans-serif;letter-spacing:.04em}
 .recv .num{display:block;font:800 24px Sora,sans-serif;letter-spacing:.03em;margin:8px 0 14px;font-variant-numeric:tabular-nums;color:#fff;user-select:all}
 .copy-ok{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 26px rgba(16,185,129,.45)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.sum div{padding:10px 8px;border-radius:16px;border:1px solid var(--line);background:rgba(5,3,15,.5);text-align:center;min-width:0}
+.sum span{display:block;font-size:11.5px;color:var(--muted)}
+.sum b{display:block;font:700 13.5px Manrope,sans-serif;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .done{text-align:center;padding:10px 0}
 .done .ic{width:46px;height:46px;color:var(--ok)}
 .nav2{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-top:4px}
@@ -48,55 +52,56 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 
   <!-- ÉTAPE 1 : montant -->
   <section class="card" data-step="1">
-    <p class="stepno">Étape 1 sur 5</p>
-    <div class="step-n"><h2>Quel montant ?</h2></div>
+    <p class="stepno">1 / 5 · Montant</p>
+    <div class="step-n"><h2>Combien veux-tu déposer ?</h2></div>
     <div class="chips" id="amounts"></div>
     <div class="in" style="margin-top:12px">
       <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       <input id="amt" type="number" inputmode="numeric" min="1" placeholder="Autre montant">
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Tu choisis seulement le montant. Rien n’est débité ici.</span></div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Le montant est celui que tu vas envoyer. Ton solde n’augmente qu’après vérification du paiement reçu.</span></div>
   </section>
 
   <!-- ÉTAPE 2 : pays -->
   <section class="card" data-step="2" hidden>
-    <p class="stepno">Étape 2 sur 5</p>
-    <div class="step-n"><h2>Dans quel pays es-tu ?</h2></div>
+    <p class="stepno">2 / 5 · Pays</p>
+    <div class="step-n"><h2>Où es-tu ?</h2></div>
     <div class="in">
       <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
       <select id="country" aria-label="Pays"></select>
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Le pays sert à afficher les moyens de paiement disponibles chez toi.</span></div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Ton pays détermine les moyens de paiement qui te sont proposés.</span></div>
   </section>
 
   <!-- ÉTAPE 3 : moyen -->
   <section class="card" data-step="3" hidden>
-    <p class="stepno">Étape 3 sur 5</p>
-    <div class="step-n"><h2>Comment vas-tu payer ?</h2></div>
+    <p class="stepno">3 / 5 · Moyen</p>
+    <div class="step-n"><h2>Comment paies-tu ?</h2></div>
     <div class="methods">
       <button type="button" class="meth" data-m="Wave" aria-pressed="false"><span class="lg-wrap"></span>Wave<small></small></button>
       <button type="button" class="meth" data-m="Orange Money" aria-pressed="false"><span class="lg-wrap"></span>Orange Money<small></small></button>
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Seuls les moyens disponibles dans ton pays sont actifs.</span></div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Un moyen grisé n’est pas disponible dans ton pays. Choisis celui que tu utilises réellement.</span></div>
   </section>
 
   <!-- ÉTAPE 4 : ton numéro -->
   <section class="card" data-step="4" hidden>
-    <p class="stepno">Étape 4 sur 5</p>
-    <div class="step-n"><h2>Ton numéro de paiement</h2></div>
+    <p class="stepno">4 / 5 · Ton numéro</p>
+    <div class="step-n"><h2>Quel numéro enverra l’argent ?</h2></div>
     <div class="in" style="position:relative">
       <svg class="ic" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
       <input id="payer" type="tel" inputmode="tel" placeholder="Ton numéro" autocomplete="tel" style="padding-left:110px">
       <span class="pref" id="dial">+</span>
     </div>
-    <p class="sub" style="font-size:13px;margin:10px 6px 0">Envoie l’argent depuis ce numéro, sinon ta demande ne sera pas reconnue.</p>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Ton numéro sert seulement à retrouver ton paiement. Il n’est jamais partagé.</span></div>
+    <p class="sub" style="font-size:13px;margin:10px 6px 0">Format : indicatif déjà affiché, puis ton numéro sans espaces.</p>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Le paiement doit venir de ce numéro. Sinon, l’équipe ne pourra pas le retrouver et ton dépôt sera retardé.</span></div>
   </section>
 
   <!-- ÉTAPE 5 : envoi -->
   <section class="card glow" data-step="5" hidden>
-    <p class="stepno">Étape 5 sur 5</p>
-    <div class="step-n"><h2 id="pay-title">Paiement</h2></div>
+    <p class="stepno">5 / 5 · Envoi</p>
+    <div class="step-n"><h2 id="pay-title">Envoie ton paiement</h2></div>
+    <div class="sum"><div><span>Montant</span><b id="s-amt">—</b></div><div><span>Pays</span><b id="s-ctry">—</b></div><div><span>Moyen</span><b id="s-meth">—</b></div></div>
     <div class="pay-amt">
       <span>Montant à envoyer</span>
       <b class="big" id="pay-amt">0</b>
@@ -107,7 +112,7 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
       <b class="num" id="recv">—</b>
       <button class="btn copy-ok" id="copy" type="button" style="height:46px;font-size:15px;width:100%">Copier le numéro</button>
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Envoie uniquement au numéro et au nom <b>DEV PAPINO</b> affichés ici. Ton solde est crédité après vérification.</span></div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Envoie exactement le montant affiché, uniquement au compte <b>DEV PAPINO</b>. Toute différence de montant ou de numéro retarde la validation.</span></div>
     <div class="row2" style="margin-top:16px">
       <button class="btn ghost" id="paid" type="button" style="display:none"></button>
     </div>
@@ -116,10 +121,10 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
   <section class="card" id="s-done" hidden>
     <div class="done">
       <svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-      <h2 style="margin-top:8px">Demande envoyée</h2>
-      <p class="sub" style="margin-top:6px">Ton solde sera crédité dès que ton paiement est vérifié.</p>
+      <h2 style="margin-top:8px">Demande enregistrée</h2>
+      <p class="sub" style="margin-top:6px">Ton solde sera mis à jour dès que le paiement est vérifié. Tu verras le mouvement dans ton compte.</p>
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Tu seras prévenu dès que le dépôt est validé. Garde ton reçu de paiement.</span></div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Garde la preuve de ton paiement (capture ou SMS de confirmation) au cas où la vérification demande un justificatif.</span></div>
     <a class="btn" href="accueil.html" style="width:100%;margin-top:14px">Retour à l’accueil</a>
   </section>
 
@@ -210,25 +215,26 @@ function show(n){
   document.querySelectorAll('#prog span').forEach((s,i)=>s.classList.toggle('on',i<n));
   $('#prev').hidden=n===1;
   $('#nav').hidden=false;
-  $('#next').textContent=n===LAST?'Envoyer ma demande':'Continuer';
+  $('#next').textContent=n===LAST?'J’ai envoyé le paiement':'Continuer';
   if(n===LAST){
     const c=cur(),recv=((RECEIVE[method]||{})[country]);
     $('#pay-title').textContent='Paiement '+method;
     $('#pay-amt').textContent=DPO.fmt(amount);
-    $('#recv').textContent=recv||'Bientôt disponible';
+    $('#recv').textContent=recv||'Numéro bientôt disponible';
+    $('#s-amt').textContent=DPO.fmt(amount);$('#s-ctry').textContent=c?c.name:'—';$('#s-meth').textContent=method||'—';
     $('#copy').disabled=!recv;
     $('#next').disabled=!recv;
   }else $('#next').disabled=false;
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function check(n){
-  if(n===1&&amount<1)return DPO.error('Montant manquant','Choisis ou écris le montant à déposer.');
-  if(n===2&&!country)return DPO.error('Pays manquant','Choisis ton pays.');
-  if(n===3&&!method)return DPO.error('Moyen de paiement','Choisis un moyen disponible dans ton pays.');
+  if(n===1&&amount<1)return DPO.error('Montant requis','Choisis un montant ou saisis-le dans le champ.');
+  if(n===2&&!country)return DPO.error('Pays requis','Sélectionne le pays où tu te trouves.');
+  if(n===3&&!method)return DPO.error('Moyen requis','Sélectionne Wave ou Orange Money (les moyens disponibles sont actifs).');
   if(n===4){
     const c=cur();
-    if(pay.value.replace(/\D/g,'').length<6)return DPO.error('Numéro incomplet','Entre ton numéro de paiement.');
-    if(!c)return DPO.error('Pays manquant','Reviens à l’étape 2.');
+    if(pay.value.replace(/\D/g,'').length<6)return DPO.error('Numéro incomplet','Saisis le numéro complet qui enverra le paiement.');
+    if(!c)return DPO.error('Pays requis','Retourne à l’étape 2.');
   }
   return true;
 }
@@ -244,7 +250,7 @@ $('#copy').onclick=async()=>{
   const t=((RECEIVE[method]||{})[country]||'').replace(/\s/g,'');
   if(!t)return;
   try{await navigator.clipboard.writeText(t);DPO.success('Numéro copié',t,{duration:1800})}
-  catch{DPO.info('Copie impossible','Note le numéro à la main : '+t)}
+  catch{DPO.info('Copie indisponible','Note le numéro : '+t)}
 };
 
 /* envoi */
@@ -264,7 +270,7 @@ async function send(){
     document.querySelectorAll('#prog span').forEach(s=>s.classList.add('on'));
     window.scrollTo({top:0,behavior:'smooth'});
   }catch(e){
-    DPO.error('Envoi impossible','Ta demande n’a pas pu être envoyée. Réessaie dans un instant.');
+    DPO.error('Demande non envoyée','Vérifie ta connexion puis appuie à nouveau sur Envoyer.');
     b.disabled=false;
   }
 }
