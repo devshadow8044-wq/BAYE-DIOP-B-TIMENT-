@@ -80,6 +80,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Numéros en vente : le client voit seulement ceux qui sont disponibles. Seul le bot (serveur) écrit.
+    match /numbers/{id} {
+      allow read: if signedIn() && resource.data.status == 'available';
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
