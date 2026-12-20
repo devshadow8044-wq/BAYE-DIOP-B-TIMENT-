@@ -48,16 +48,47 @@ const HELP = `╭─────────────────╮
 
 👇 <i>Utilise les boutons ci-dessous</i>`;
 
+/* indicatifs acceptés pour les numéros */
+const DIALS = { SV:'503', CI:'225', TW:'886', GR:'30', IL:'972', SN:'221', KM:'269', GH:'233', DJ:'253', ME:'382', TR:'90', PA:'507', NO:'47' };
+const SVCS = [['tiktok','🎵 TikTok'],['whatsapp','💬 WhatsApp'],['telegram','✈️ Telegram'],['facebook','📘 Facebook'],['instagram','📸 Instagram']];
+const flagOf = code => String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0)));
+const grid = (items, cols = 2) => { const rows = []; for (let i = 0; i < items.length; i += cols) rows.push(items.slice(i, i + cols)); return { inline_keyboard: rows }; };
+const stRef = (db, chat) => db.collection('admin_state').doc(String(chat));
+
+/* ajoute une liste de numéros pour un service et un pays, renvoie le résumé */
+async function addNumbers(db, admin, svc, code, raws) {
+  const dial = DIALS[code];
+  let added = 0, dup = 0; const bad = [];
+  for (const r of raws) {
+    let n = r.replace(/[^\d+]/g, '');
+    if (!n) continue;
+    if (!n.startsWith('+')) n = '+' + dial + n.replace(/^0+/, '');
+    if (!n.startsWith('+' + dial) || !/^\+\d{8,15}$/.test(n)) { bad.push(r); continue; }
+    const ex = await db.collection('numbers').where('number', '==', n).limit(1).get();
+    if (!ex.empty) { dup++; continue; }
+    await db.collection('numbers').add({ service: svc, country: code, number: n, status: 'available', createdAt: admin.firestore.FieldValue.serverTimestamp() });
+    added++;
+  }
+  let msg = '✅ <b>' + added + '</b> numéro' + (added > 1 ? 's' : '') + ' ajouté' + (added > 1 ? 's' : '') + '\n📱 ' + svc + ' · ' + flagOf(code) + ' ' + code;
+  if (dup) msg += '\n♻️ ' + dup + ' déjà présent' + (dup > 1 ? 's' : '');
+  if (bad.length) msg += '\n⚠️ Ignoré : ' + bad.map(esc).join(', ');
+  return msg;
+}
+
+const maskN = n => { const d = String(n).replace(/\D/g, ''); return d.length < 9 ? '+' + d : '+' + d.slice(0, 3) + '••••' + d.slice(-4); };
+
 const KB = { keyboard: [
   [{ text: '📊 Stats' }, { text: '💳 Dépôts' }],
   [{ text: '👥 Derniers' }, { text: '🛒 Commandes' }],
-  [{ text: '💲 Prix' }, { text: '🛠 Services' }],
+  [{ text: '💲 Prix' }, { text: '➕ Numéro' }],
+  [{ text: '🛠 Services' }, { text: '🗂 Numéros' }],
   [{ text: '🏆 Top soldes' }, { text: '📢 Annonce' }],
   [{ text: '📖 Aide' }],
 ], resize_keyboard: true, is_persistent: true };
 const TEXT_MAP = {
   '📊 Stats': 'stats', '💳 Dépôts': 'depots', '👥 Derniers': 'derniers', '🛒 Commandes': 'commandes',
   '🛠 Services': 'services', '🏆 Top soldes': 'top', '📖 Aide': 'aide',
+  '➕ Numéro': 'numero_aide', '🗂 Numéros': 'numeros',
   '💲 Prix': 'prix_aide', '📢 Annonce': 'annonce_aide',
 };
 const MENU = { reply_markup: { inline_keyboard: [
@@ -130,6 +161,37 @@ const CMD = {
   async prix_aide({ chat }) {
     await send(chat, '💲 <b>Changer un prix</b>\n\nÉcris :\n<code>/prix whatsapp SN 500</code>\n\nPays : code ISO (SN, FR, NO…) ou <code>*</code> pour tous.', { reply_markup: KB });
   },
+  async numero_aide({ db, chat }) {
+    await stRef(db, chat).set({ step: 'svc' });
+    await send(chat, '➕ <b>Ajouter des numéros</b>\n\n1️⃣ Choisis le service :', { reply_markup: grid(SVCS.map(([k, l]) => ({ text: l, callback_data: 'ad:s:' + k }))) });
+  },
+  async annuler({ db, chat }) { await stRef(db, chat).delete().catch(() => {}); await send(chat, '↩️ Annulé.', { reply_markup: KB }); },
+  async numero_aide_ancien({ chat }) {
+    await send(chat, '➕ <b>Ajouter des numéros</b>\n\nÉcris :\n<code>/numero_ajouter tiktok NO +4794869778</code>\n\nTu peux en mettre plusieurs, un par ligne :\n<code>/numero_ajouter tiktok NO\n94869778\n94870530</code>\n\nPays : SN, NO, CI, GR… Sans le + , le préfixe du pays est ajouté tout seul.', { reply_markup: KB });
+  },
+  async numero_ajouter({ db, admin, a, chat }) {
+    const svc = (a[0] || '').toLowerCase(), code = (a[1] || '').toUpperCase(), dial = DIALS[code];
+    need(/^[a-z0-9_-]{2,30}$/.test(svc) && dial, 'Format : /numero_ajouter service PAYS numéros   (ex. /numero_ajouter tiktok NO +4794869778)');
+    const raw = a.slice(2);
+    need(raw.length, 'Ajoute au moins un numéro après le pays.');
+    await send(chat, await addNumbers(db, admin, svc, code, raw), { reply_markup: KB });
+  },
+  async numeros({ db, a, chat }) {
+    const svc = (a[0] || '').toLowerCase();
+    const q = await db.collection('numbers').where('status', '==', 'available').get();
+    let rows = q.docs.map(d => d.data()).filter(x => !svc || x.service === svc);
+    if (!rows.length) return send(chat, '🗂 Aucun numéro disponible' + (svc ? ' pour ' + esc(svc) : '') + '.', { reply_markup: KB });
+    const lines = rows.slice(0, 60).map(x => '• ' + esc(x.service) + ' · ' + esc(x.country) + ' · <code>' + esc(maskN(x.number)) + '</code>');
+    await sendLong(chat, lines, '🗂 <b>Numéros disponibles</b> (' + rows.length + ')');
+  },
+  async numero_supprimer({ db, a, chat }) {
+    const n = (a[0] || '').replace(/[^\d+]/g, ''); need(n, 'Format : /numero_supprimer +4794869778');
+    const q = await db.collection('numbers').where('number', '==', n).where('status', '==', 'available').limit(1).get();
+    need(!q.empty, 'Numéro disponible introuvable.');
+    await q.docs[0].ref.update({ status: 'removed' });
+    await send(chat, '🗑 Numéro retiré : <code>' + esc(maskN(n)) + '</code>', { reply_markup: KB });
+  },
+
   async annonce_aide({ chat }) {
     await send(chat, '📢 <b>Annonce</b>\n\nÉcris :\n<code>/annonce Ton message</code>\n\nElle s’affiche à tous les clients sur le site.', { reply_markup: KB });
   },
@@ -239,6 +301,7 @@ const CMD = {
     await send(chat, '📢 Annonce publiée : tous les clients la verront sur le site.');
   },
   async diffusion(c) { await CMD.annonce(c); },
+  async numero_retirer(c) { return CMD.numero_supprimer(c); },
   async annonce_off({ db, chat }) {
     await db.collection('announcements').doc('current').set({ active: false }, { merge: true });
     await send(chat, '📢 Annonce retirée.');
@@ -269,6 +332,11 @@ async function onCallback({ db, admin, cb, chat }) {
   const [kind, x, y] = String(cb.data || '').split(':');
   const ack = text => call('answerCallbackQuery', { callback_query_id: cb.id, text });
   const from = cb.from;
+  if (kind === 'ad') {
+    if (x === 's') { await stRef(db, chat).set({ step: 'country', svc: y }); await ack(); return call('editMessageText', { chat_id: chat, message_id: cb.message.message_id, parse_mode: 'HTML', text: '2️⃣ Choisis le pays :', reply_markup: grid(Object.keys(DIALS).map(c => ({ text: flagOf(c) + ' ' + c + ' +' + DIALS[c], callback_data: 'ad:c:' + c })), 3) }); }
+    if (x === 'c') { await stRef(db, chat).set({ step: 'numbers', svc: (await stRef(db, chat).get()).data().svc, code: y }); await ack(); return send(chat, '3️⃣ Envoie les numéros, un par ligne.\nExemple : 94869778 (le préfixe est ajouté seul).\n\n<i>/annuler pour arrêter</i>'); }
+    return ack();
+  }
   if (kind === 'menu' && CMD[x]) { await ack(); return CMD[x]({ db, admin, a: [], rest: '', chat, from }); }
   if (kind === 'blk') {
     const ref = db.collection('users').doc(x), s = await ref.get();
@@ -313,6 +381,14 @@ module.exports = async (req, res) => {
     if (cb) await onCallback({ db, admin, cb, chat });
     else if (m && m.text) {
       const tx = m.text.trim();
+      const stDoc = await stRef(db, chat).get();
+      if (stDoc.exists && stDoc.data().step === 'numbers' && !tx.startsWith('/')) {
+        const st = stDoc.data();
+        await stRef(db, chat).delete();
+        const raws = tx.split(/[\s,;]+/).filter(Boolean);
+        await send(chat, await addNumbers(db, admin, st.svc, st.code, raws), { reply_markup: KB });
+        return res.status(200).send('ok');
+      }
       const t = tx.match(/^\/([a-z_]+)(?:@\w+)?\s*([\s\S]*)$/i);
       if (TEXT_MAP[tx]) await CMD[TEXT_MAP[tx]]({ db, admin, a: [], rest: '', chat, from });
       else if (!t || !CMD[t[1].toLowerCase()]) await send(chat, 'Commande inconnue. Envoie /aide.', { reply_markup: KB });
