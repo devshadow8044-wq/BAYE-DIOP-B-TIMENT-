@@ -137,6 +137,10 @@
 .bp-pct{font:800 13px Manrope,sans-serif;font-style:normal;color:#fff;background:linear-gradient(135deg,#ef4444,#f97316);border-radius:999px;padding:4px 11px;box-shadow:0 0 14px rgba(239,68,68,.5)}
 .bst{padding:13px 16px;border-radius:20px;border:1px solid rgba(110,231,183,.4);background:rgba(110,231,183,.06);margin-bottom:16px}
 .bst p{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
+.pay-state{display:flex;justify-content:center;margin-bottom:12px}
+.pay-state span{font:800 13px Manrope,sans-serif;letter-spacing:.04em;padding:7px 16px;border-radius:999px}
+.st-no{color:#ff9fb5;background:rgba(255,123,156,.12);border:1px solid rgba(255,123,156,.45)}
+.st-ok{color:var(--ok);background:rgba(110,231,183,.12);border:1px solid rgba(110,231,183,.5);box-shadow:0 0 16px rgba(110,231,183,.35)}
 </style>
 </head>
 <body data-page="numero">
@@ -214,7 +218,8 @@
       <div class="bp-row"><strong class="bp-now" id="b-now"></strong><em class="bp-pct" id="b-pct"></em></div>
     </div>
     <div class="bst"><span class="live">Code SMS en cours</span><p>Le code apparaîtra ici dès qu’il est reçu. Garde cette page ouverte.</p></div>
-    <button class="btn" id="b-wa" type="button" style="width:100%">Payer sur WhatsApp</button>
+    <div class="pay-state"><span id="b-state" class="st-no">Pas payé</span></div>
+    <button class="btn" id="b-wa" type="button" style="width:100%">Payer</button>
     <button class="btn ghost" id="b-x" type="button" style="width:100%;margin-top:10px">Fermer</button>
   </div>
 </div><script src="app.js"></script>
@@ -387,23 +392,65 @@ function openBuy(n,pr,c){
     $('#b-pct').textContent='-'+pct+'%';
     $('#b-pct').hidden=false;
   }else{$('#b-old').textContent='';$('#b-now').textContent='Prix à définir';$('#b-pct').hidden=true}
-  $('#b-wa').onclick=()=>{
-    if(!BUY_WA){if(window.DPO)DPO.info('Contact bientôt disponible','Le contact WhatsApp n’est pas encore configuré.');return}
-    const lines=[
-      '✨ *NOUVELLE DEMANDE D’ACHAT* ✨',
-      '━━━━━━━━━━━━━━',
-      '📱 *Service :* '+svc,
-      '🌍 *Pays :* '+c.name,
-      '🔢 *Numéro :* '+maskNumber(n),
-      pr?'💰 *Prix :* '+DPO.fmt(pr.now)+' (au lieu de '+DPO.fmt(pr.old)+', -'+Math.round((pr.old-pr.now)/pr.old*100)+'%)':'',
-      '━━━━━━━━━━━━━━',
-      '👉 Peux-tu me confirmer le paiement et m’envoyer le code SMS ?'
-    ].filter(Boolean);
-    const txt=lines.join('\n');
-    window.open('https://wa.me/'+BUY_WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
-  };
+  buyCtx={n,pr,c,svc,sid:(current&&current.id)||'',orderId:null};
+  setState(false);
+  $('#b-wa').onclick=()=>pay();
   $('#buyov').hidden=false;requestAnimationFrame(()=>$('#buyov').classList.add('on'));
   if(window.DPO)DPO.tap();
+}
+let buyCtx=null;
+function setState(paid){
+  const st=$('#b-state'),btn=$('#b-wa');
+  st.textContent=paid?'Payé':'Pas payé';
+  st.className=paid?'st-ok':'st-no';
+  btn.textContent=paid?'Envoyer sur WhatsApp':'Payer';
+  btn.onclick=paid?()=>sendWA():()=>pay();
+}
+function waText(orderId){
+  const x=buyCtx,pr=x.pr;
+  return [
+    '✨ *NOUVELLE COMMANDE PAYÉE* ✨',
+    '━━━━━━━━━━━━━━',
+    '🧾 *Commande :* '+(orderId||'—'),
+    '📱 *Service :* '+x.svc,
+    '🌍 *Pays :* '+x.c.name,
+    '🔢 *Numéro :* '+maskNumber(x.n),
+    pr?'💰 *Payé :* '+DPO.fmt(pr.now):'',
+    '━━━━━━━━━━━━━━',
+    '👉 Merci de m’envoyer le code SMS.'
+  ].filter(Boolean).join('\n');
+}
+function sendWA(){
+  if(!BUY_WA){if(window.DPO)DPO.info('Contact indisponible','Le contact WhatsApp n’est pas configuré.');return}
+  window.open('https://wa.me/'+BUY_WA+'?text='+encodeURIComponent(waText(buyCtx.orderId)),'_blank','noopener');
+}
+async function pay(){
+  const x=buyCtx;if(!x)return;
+  const btn=$('#b-wa');
+  if(!x.pr)return DPO.info('Prix à définir','Ce numéro n’a pas encore de prix.');
+  if(!DPO.user)return DPO.error('Connexion requise','Connecte-toi pour payer.');
+  btn.disabled=true;btn.textContent='Paiement…';
+  try{
+    const tok=await DPO.user.getIdToken();
+    const r=await fetch('/api/buy',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},
+      body:JSON.stringify({service:x.sid,country:x.c.code,number:x.n})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===402){
+      btn.disabled=false;setState(false);
+      return DPO.error('Solde insuffisant','Ton solde ne couvre pas ce numéro. Fais un dépôt, puis reviens payer.');
+    }
+    if(!r.ok||!j.ok){
+      btn.disabled=false;setState(false);
+      return DPO.error('Paiement refusé','Le paiement n’a pas pu aboutir. Réessaie dans un instant.');
+    }
+    x.orderId=j.orderId;
+    setState(true);btn.disabled=false;
+    DPO.success('Paiement réussi','Ton solde a été débité. Tu vas être redirigé vers WhatsApp.',{duration:2200});
+    setTimeout(()=>sendWA(),1200);
+  }catch(e){
+    btn.disabled=false;setState(false);
+    DPO.error('Connexion impossible','Vérifie ta connexion puis réessaie.');
+  }
 }
 function closeBuy(){
   $('#buyov').classList.remove('on');
