@@ -85,6 +85,20 @@
 .numrow .ic{color:var(--lav)}
 .numrow b{flex:1;font:800 17px Sora,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .buy-n{box-shadow:0 0 18px rgba(124,58,237,.5)}
+.buy-card{width:min(100%,460px);margin:auto;padding:18px 20px 22px;border-radius:30px;text-align:center;
+  background:linear-gradient(180deg,rgba(32,19,74,.98),rgba(11,7,32,.99));border:1px solid var(--line);box-shadow:0 20px 70px rgba(60,30,160,.5);
+  transform:translateY(20px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
+#buyov.on .buy-card{transform:none}
+.buy-card .bk{font:700 12px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--lav)}
+.buy-card h2{font:800 20px Sora,sans-serif;margin:6px 0 14px}
+.bnum,.bpr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 16px;border:1px solid var(--line);border-radius:18px;background:rgba(5,3,15,.55);margin-bottom:10px;text-align:left}
+.bnum span,.bpr span{font-size:13px;color:var(--muted)}
+.bnum b{font:800 17px Sora,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.bpr .pr{justify-content:flex-end}
+.bst{padding:14px 16px;border-radius:18px;border:1px solid rgba(110,231,183,.4);background:rgba(110,231,183,.06);margin:4px 0 16px}
+.bst span.live{font-size:14px}
+.bst p{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
+#buyov{background:rgba(3,2,12,.72);align-items:center;padding:16px}
 .nbox{flex:1;min-width:0;display:grid;gap:4px}
 .nbox > b{flex:none}
 .pr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -168,6 +182,18 @@
   </div>
 </div>
 
+<div class="sheet-ov" id="buyov" hidden>
+  <div class="buy-card" role="dialog" aria-modal="true" aria-labelledby="b-svc">
+    <div class="grab"></div>
+    <p class="bk">Ton achat</p>
+    <h2 id="b-svc"></h2>
+    <div class="bnum"><span>Numéro</span><b id="b-num">—</b></div>
+    <div class="bpr"><span>Prix</span><div id="b-price"></div></div>
+    <div class="bst"><span class="live">Code SMS en cours</span><p>Le code apparaîtra ici dès qu’il est reçu. Garde cette page ouverte.</p></div>
+    <button class="btn" id="b-wa" type="button" style="width:100%">Payer sur WhatsApp</button>
+    <button class="btn ghost" id="b-x" type="button" style="width:100%;margin-top:10px">Fermer</button>
+  </div>
+</div>
 <script src="app.js"></script>
 <script src="nav.js"></script>
 <script>
@@ -326,6 +352,33 @@ function showList(){
   vDetail.hidden=true;vList.hidden=false;back.hidden=true;
   sub.textContent='Serveur '+server+' · Choisis un pays';
 }
+function openBuy(n,pr,c){
+  const svc=(current&&current.name)||'';
+  $('#b-svc').textContent=svc+' · '+c.name;
+  $('#b-num').textContent=maskNumber(n);
+  const pb=$('#b-price');
+  if(pr){
+    const pct=Math.round((pr.old-pr.now)/pr.old*100);
+    pb.innerHTML='<s></s><strong></strong><em></em>';
+    pb.querySelector('s').textContent=DPO.fmt(pr.old);
+    pb.querySelector('strong').textContent=DPO.fmt(pr.now);
+    pb.querySelector('em').textContent='-'+pct+'%';
+  }else pb.textContent='Prix à définir';
+  $('#b-wa').onclick=()=>{
+    if(!BUY_WA){if(window.DPO)DPO.info('Contact bientôt disponible','Le contact WhatsApp n’est pas encore configuré.');return}
+    const txt='Bonjour, je veux acheter ce numéro : '+svc+' · '+c.name+' · '+maskNumber(n)+(pr?' · '+DPO.fmt(pr.now):'')+'. Peux-tu me confirmer le paiement ?';
+    window.open('https://wa.me/'+BUY_WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
+  };
+  $('#buyov').hidden=false;requestAnimationFrame(()=>$('#buyov').classList.add('on'));
+  if(window.DPO)DPO.tap();
+}
+function closeBuy(){
+  $('#buyov').classList.remove('on');
+  setTimeout(()=>$('#buyov').hidden=true,250);
+}
+$('#b-x').onclick=closeBuy;
+$('#buyov').addEventListener('click',e=>{if(e.target.id==='buyov')closeBuy()});
+
 function pickCountry(c){
   $('#d-flag').replaceChildren(flag(c.code));
   $('#d-name').textContent=c.name;
@@ -344,13 +397,7 @@ function pickCountry(c){
       r.querySelector('strong').textContent=DPO.fmt(pr.now);
       r.querySelector('em').textContent='-'+pct+'%';
     }
-    r.querySelector('.buy-n').onclick=()=>{
-      if(!BUY_WA){if(window.DPO)DPO.info('Achat bientôt disponible','Le contact WhatsApp n’est pas encore configuré.');return}
-      const svc=(current&&current.name)||'';
-      const txt='Bonjour, je veux acheter ce numéro : '+svc+' · Norvège · '+maskNumber(n)+'. Peux-tu me confirmer le prix et le paiement ?';
-      if(window.DPO)DPO.tap();
-      window.open('https://wa.me/'+BUY_WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
-    };
+    r.querySelector('.buy-n').onclick=()=>openBuy(n,pr,c);
     nb.appendChild(r);
   });
   $('#d-empty').hidden=nums.length>0;
