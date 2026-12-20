@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DEV PAPINO OTP – Numéro</title>
+<title>DEV PAPINO OTP – Dépôt</title>
 <meta name="theme-color" content="#05030f">
 <link rel="icon" href="icons/badge.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,442 +12,301 @@
 <link rel="stylesheet" href="style.css">
 <style>
 [hidden]{display:none!important}
-
-/* liste des services */
-.svc{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s}
-.svc:hover{border-color:var(--lav);box-shadow:0 0 24px rgba(124,58,237,.35)}
-.svc:active{transform:scale(.985)}
-.svc img{width:52px;height:52px;flex:none;object-fit:contain;filter:drop-shadow(0 0 10px rgba(124,58,237,.45))}
-.svc .go{width:20px;height:20px;color:var(--muted);flex:none}
-
-/* fenêtre d'un service */
-.sheet-ov{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;
-  background:rgba(3,2,12,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .25s}
-.sheet-ov.on{opacity:1}
-.sheet{width:min(100%,560px);height:88vh;height:88dvh;display:flex;flex-direction:column;overflow:hidden;
-  background:linear-gradient(180deg,rgba(32,19,74,.98),rgba(11,7,32,.99));border:1px solid var(--line);border-bottom:0;border-radius:30px 30px 0 0;
-  padding:12px 18px 0;box-shadow:0 -20px 70px rgba(60,30,160,.45),0 0 80px rgba(124,58,237,.25);
-  transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.3,1);outline:0}
-.sheet-ov.on .sheet{transform:none}
-.grab{width:44px;height:5px;border-radius:3px;background:rgba(154,147,196,.4);margin:0 auto 14px;flex:none}
-.sh-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex:none}
-.sheet .logo-big{width:50px;height:50px;object-fit:contain;flex:none;filter:drop-shadow(0 0 14px rgba(124,58,237,.6))}
-.sh-title{flex:1;min-width:0}
-.sh-title h2{font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sh-title .sub{font-size:13px}
-.rb{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:rgba(5,3,15,.7);color:var(--lav);cursor:pointer;transition:background .2s}
-.rb:hover{background:rgba(124,58,237,.25)}
-
-/* recherche + pays */
-#v-list{display:flex;flex-direction:column;min-height:0;flex:1}
-.search{flex:none}
-.search input{padding-right:46px}
-.search input::-webkit-search-cancel-button{display:none}
-.clr{position:absolute;right:7px;top:50%;margin-top:-17px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
-.count{flex:none;margin:10px 6px 6px;font-size:12.5px;color:var(--muted)}
-.countries{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;gap:8px;align-content:start;padding:2px 0 calc(22px + env(safe-area-inset-bottom))}
-.crow{display:flex;align-items:center;gap:14px;width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:18px;background:rgba(5,3,15,.55);
-  color:var(--text);font:600 15.5px Manrope,sans-serif;text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
-.crow:hover,.crow:focus-visible{border-color:var(--lav);background:rgba(124,58,237,.18)}
-.crow span.n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crow .go{width:18px;height:18px;color:var(--muted);flex:none}
-.flag{width:34px;height:25px;flex:none;border-radius:5px;object-fit:cover;background:rgba(154,147,196,.18);box-shadow:0 0 0 1px rgba(255,255,255,.1)}
-.flag-e{width:34px;flex:none;text-align:center;font-size:23px;line-height:25px}
-#none{padding:30px 10px}
-
-/* détail d'un pays */
-#v-detail{flex:1;overflow:auto;text-align:center;padding:18px 0 calc(24px + env(safe-area-inset-bottom))}
-.flagbig{display:inline-block;margin-bottom:10px}
-.flagbig .flag{width:84px;height:62px;border-radius:10px}
-.flagbig .flag-e{width:auto;font-size:56px;line-height:62px}
-#v-detail h3{font:800 22px Sora,sans-serif}
-#v-detail .empty{margin:18px 0 0;padding:26px 10px;border:1px dashed var(--line);border-radius:22px;background:rgba(5,3,15,.45)}
-#v-detail .empty b{display:block;color:var(--text);font:800 17px Sora,sans-serif;margin-top:4px}
-/* choix du serveur */
-.sec{font:700 14px Manrope,sans-serif;color:var(--muted);margin:0 0 10px 6px}
-.servers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.srv{display:grid;justify-items:center;gap:4px;padding:16px 10px;border:1px solid var(--line);border-radius:24px;background:rgba(5,3,15,.55);
-  color:var(--text);font:inherit;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s,transform .15s}
-.srv:active{transform:scale(.98)}
-.srv .ic{width:30px;height:30px;color:var(--lav)}
-.srv b{font:800 16px Sora,sans-serif}
-.srv span{font-size:12.5px;color:var(--muted)}
-.srv[aria-pressed=true]{border-color:var(--lav);background:linear-gradient(160deg,rgba(124,58,237,.35),rgba(79,70,229,.2));box-shadow:0 0 0 1px var(--lav),0 0 28px rgba(124,58,237,.5)}
-.srv[aria-pressed=true] span{color:var(--text)}
-.srv .soldout{color:var(--err);font-weight:700}
-.srv[data-s="2"]{opacity:.8}
-
-/* indicatif et numéros masqués */
-.dial{flex:none;font:700 13px Manrope,sans-serif;color:var(--lav);background:rgba(124,58,237,.18);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
-#d-dial{margin-top:2px}
-.nums{display:grid;gap:10px;margin-top:18px;text-align:left}
-.numrow{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:rgba(5,3,15,.55)}
-.numrow .ic{color:var(--lav)}
-.numrow b{flex:1;font:800 17px Sora,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
-.buy-n{box-shadow:0 0 18px rgba(124,58,237,.5)}
-.buy-card{width:min(100%,460px);margin:auto;padding:18px 20px 22px;border-radius:30px;text-align:center;
-  background:linear-gradient(180deg,rgba(32,19,74,.98),rgba(11,7,32,.99));border:1px solid var(--line);box-shadow:0 20px 70px rgba(60,30,160,.5);
-  transform:translateY(20px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
-#buyov.on .buy-card{transform:none}
-.buy-card .bk{font:700 12px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--lav)}
-.buy-card h2{font:800 20px Sora,sans-serif;margin:6px 0 14px}
-.bnum,.bpr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 16px;border:1px solid var(--line);border-radius:18px;background:rgba(5,3,15,.55);margin-bottom:10px;text-align:left}
-.bnum span,.bpr span{font-size:13px;color:var(--muted)}
-.bnum b{font:800 17px Sora,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
-.bpr .pr{justify-content:flex-end}
-.bst{padding:14px 16px;border-radius:18px;border:1px solid rgba(110,231,183,.4);background:rgba(110,231,183,.06);margin:4px 0 16px}
-.bst span.live{font-size:14px}
-.bst p{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
-#buyov{background:rgba(3,2,12,.72);align-items:center;padding:16px}
-.nbox{flex:1;min-width:0;display:grid;gap:4px}
-.nbox > b{flex:none}
-.pr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pr s{font:600 13px Manrope,sans-serif;color:var(--muted)}
-.pr strong{font:800 15px Sora,sans-serif;color:var(--ok)}
-.pr em{font:800 11.5px Manrope,sans-serif;font-style:normal;color:#fff;background:linear-gradient(135deg,#ef4444,#f97316);border-radius:999px;padding:2px 8px;box-shadow:0 0 12px rgba(239,68,68,.45)}
-.okb{flex:none;font:700 11.5px Manrope,sans-serif;color:var(--ok);border:1px solid rgba(110,231,183,.45);background:rgba(110,231,183,.1);border-radius:999px;padding:3px 10px}
-
-/* pays épuisés (Serveur 2) */
-.crow.out{opacity:.62}
-.crow.out:hover{border-color:var(--line);background:rgba(5,3,15,.55)}
-.bad{flex:none;font:700 11.5px Manrope,sans-serif;color:var(--err);border:1px solid rgba(255,123,156,.5);background:rgba(255,123,156,.1);border-radius:999px;padding:3px 10px}
-/* compteur de numéros : clignote en vert */
-.live{display:inline-flex;align-items:center;gap:6px;margin-top:3px;font:700 12px Manrope,sans-serif;color:var(--ok)}
-.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(110,231,183,.8);animation:blink 1.2s infinite}
-@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 10px rgba(110,231,183,.9)}50%{opacity:.2;box-shadow:0 0 0 0 rgba(110,231,183,0)}}
-@media (prefers-reduced-motion:reduce){.live::before{animation:none}.sheet,.sheet-ov{transition:none}}
-/* panneau d'achat : drapeau, numéro, prix */
-#buyov{background:rgba(3,2,12,.78);align-items:center;justify-content:center;padding:18px}
-.buy-card{width:min(100%,380px);text-align:center;padding:26px 22px 22px;border-radius:32px;position:relative;overflow:hidden;
-  background:radial-gradient(120% 70% at 50% 0%,rgba(124,58,237,.35),transparent 60%),linear-gradient(180deg,rgba(28,17,66,.98),rgba(9,6,28,.99));
-  border:1px solid rgba(167,139,250,.5);box-shadow:0 24px 80px rgba(60,30,160,.55),0 0 60px rgba(124,58,237,.3);
-  transform:translateY(24px) scale(.96);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
-#buyov.on .buy-card{transform:none}
-.bflag{display:flex;justify-content:center;margin-bottom:12px}
-.bflag .flag{width:78px;height:78px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px rgba(167,139,250,.5),0 0 30px rgba(124,58,237,.6)}
-.bflag .flag-e{width:auto;font-size:64px;line-height:78px}
-.bk{font:700 12.5px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--lav)}
-.bnum{margin:10px 0 18px;font:800 26px Sora,sans-serif;letter-spacing:.05em;font-variant-numeric:tabular-nums;color:#fff}
-.bprice{padding:14px 16px 16px;border-radius:22px;border:1px solid var(--line);background:rgba(5,3,15,.5);margin-bottom:14px}
-.bold-lbl{display:block;font:700 11.5px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.bp-old{font:600 15px Manrope,sans-serif;color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#ff7b9c;margin-top:6px;min-height:20px}
-.bp-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:2px}
-.bp-now{font:800 30px Sora,sans-serif;color:var(--ok);text-shadow:0 0 18px rgba(110,231,183,.35)}
-.bp-pct{font:800 13px Manrope,sans-serif;font-style:normal;color:#fff;background:linear-gradient(135deg,#ef4444,#f97316);border-radius:999px;padding:4px 11px;box-shadow:0 0 14px rgba(239,68,68,.5)}
-.bst{padding:13px 16px;border-radius:20px;border:1px solid rgba(110,231,183,.4);background:rgba(110,231,183,.06);margin-bottom:16px}
-.bst p{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
+.prog{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:4px}
+.prog span{height:5px;border-radius:3px;background:rgba(139,92,246,.2);transition:background .3s,box-shadow .3s}
+.prog span.on{background:linear-gradient(90deg,var(--violet),var(--blue));box-shadow:0 0 10px rgba(124,58,237,.6)}
+.stepno{font:700 12.5px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--lav);margin-bottom:6px}
+.step-n{margin-bottom:14px}
+.step-n h2{font-size:20px}
+.safe{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:11px 14px;border-radius:18px;font-size:13px;line-height:1.45;color:var(--ok);background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.35)}
+.safe .ic{width:18px;height:18px;color:var(--ok);margin-top:1px}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.meth{position:relative;display:grid;justify-items:center;gap:8px;padding:18px 10px;border:1px solid var(--line);border-radius:24px;background:rgba(5,3,15,.55);color:var(--text);font:600 14px Manrope,sans-serif;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+.meth .lg{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(124,58,237,.4))}
+.meth .lt{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 22px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo))}
+.meth[aria-pressed=true]{border-color:var(--lav);background:linear-gradient(160deg,rgba(124,58,237,.35),rgba(79,70,229,.2));box-shadow:0 0 0 1px var(--lav),0 0 26px rgba(124,58,237,.45)}
+.meth:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.6)}
+.meth small{font-size:11.5px;color:var(--muted);font-weight:500;min-height:14px}
+.pref{position:absolute;left:6px;top:50%;margin-top:-18px;height:36px;display:flex;align-items:center;padding:0 12px;border-radius:999px;background:rgba(124,58,237,.22);color:var(--lav);font:700 14px Manrope,sans-serif}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.sum div{padding:10px 8px;border-radius:16px;border:1px solid var(--line);background:rgba(5,3,15,.5);text-align:center;min-width:0}
+.sum span{display:block;font-size:11.5px;color:var(--muted)}
+.sum b{display:block;font:700 13.5px Manrope,sans-serif;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct{border:1px solid rgba(110,231,183,.45);border-radius:22px;padding:16px;background:rgba(110,231,183,.05);margin-bottom:12px}
+.acct .mname{font:800 13px Sora,sans-serif;letter-spacing:.08em;color:var(--ok)}
+.acct .num{display:block;font:800 23px Sora,sans-serif;letter-spacing:.03em;margin:6px 0 4px;font-variant-numeric:tabular-nums;color:#fff;user-select:all}
+.acct .nm{font-size:13.5px;color:var(--muted)}
+.acct .nm b{color:var(--text)}
+.copy-ok{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 26px rgba(16,185,129,.45);height:44px;font-size:14.5px;width:100%;margin-top:12px}
+.done{text-align:center;padding:8px 0}
+.done .ic{width:50px;height:50px;color:var(--ok)}
+.refbox{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(5,3,15,.5);border:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.5}
+.mpanel{margin-top:14px;padding:16px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(5,3,15,.6));animation:mp .35s ease both}
+@keyframes mp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mpanel .mhead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.mpanel .mbig{width:72px;height:72px;flex:none;object-fit:contain;filter:drop-shadow(0 0 14px rgba(124,58,237,.6))}
+.mpanel .mbig-t{width:72px;height:72px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 28px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo))}
+.mpanel h3{font:800 17px Sora,sans-serif}
+.mpanel p{font-size:12.5px;color:var(--muted)}
+.mpanel ol{list-style:none;counter-reset:s;display:grid;gap:8px;padding:0}
+.mpanel li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45}
+.mpanel li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 11.5px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo))}
+.nav2{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-top:4px}
+select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23d9a9ff' stroke-width='2'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center}
 </style>
 </head>
-<body data-page="numero">
+<body data-page="depot">
 <main class="page">
   <header class="top"><div class="orb"></div><div class="logo">DEV PAPINO <b>OTP</b></div></header>
 
-  <section>
-    <h1>Mes numéros</h1>
-    <p class="sub">Choisis un serveur, un service, puis un pays.</p>
+  <div class="prog" id="prog" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+  <!-- 1 : montant -->
+  <section class="card" data-step="1">
+    <p class="stepno">1 / 6 · Montant</p>
+    <div class="step-n"><h2>Combien veux-tu déposer ?</h2></div>
+    <div class="chips" id="amounts"></div>
+    <div class="in" style="margin-top:12px">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <input id="amt" type="number" inputmode="numeric" min="1" placeholder="Autre montant">
+    </div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Ton solde n’augmente qu’une fois le paiement vérifié, et seulement pour le montant reçu.</span></div>
   </section>
 
-  <section>
-    <h2 class="sec">Serveur</h2>
-    <div class="servers" id="servers" role="group" aria-label="Serveur">
-      <button class="srv" type="button" data-s="1" aria-pressed="true">
-        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/><path d="M7 7.25h.01M7 16.75h.01"/></svg>
-        <b>Serveur 1</b><span>Pays disponibles</span>
-      </button>
-      <button class="srv" type="button" data-s="2" aria-pressed="false">
-        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/><path d="M7 7.25h.01M7 16.75h.01"/></svg>
-        <b>Serveur 2</b><span class="soldout">Épuisé</span>
-      </button>
+  <!-- 2 : pays -->
+  <section class="card" data-step="2" hidden>
+    <p class="stepno">2 / 6 · Pays</p>
+    <div class="step-n"><h2>Où es-tu ?</h2></div>
+    <div class="in">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+      <select id="country" aria-label="Pays"></select>
+    </div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Ton pays détermine les moyens de paiement qui te sont proposés.</span></div>
+  </section>
+
+  <!-- 3 : moyen -->
+  <section class="card" data-step="3" hidden>
+    <p class="stepno">3 / 6 · Moyen</p>
+    <div class="step-n"><h2>Comment paies-tu ?</h2></div>
+    <div class="methods">
+      <button type="button" class="meth" data-m="Wave" aria-pressed="false"><span class="lg-wrap"></span>Wave<small></small></button>
+      <button type="button" class="meth" data-m="Orange Money" aria-pressed="false"><span class="lg-wrap"></span>Orange Money<small></small></button>
+    </div>
+    <div class="mpanel" id="mpanel" hidden>
+      <div class="mhead"><span id="mlogo"></span><div><h3 id="mtitle"></h3><p>Voici ce qu’il faut faire, dans l’ordre.</p></div></div>
+      <ol id="msteps"></ol>
+    </div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Un moyen grisé n’est pas disponible dans ton pays.</span></div>
+  </section>
+
+  <!-- 4 : ton numéro -->
+  <section class="card" data-step="4" hidden>
+    <p class="stepno">4 / 6 · Ton numéro</p>
+    <div class="step-n"><h2>Quel numéro enverra l’argent ?</h2></div>
+    <div class="in" style="position:relative">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+      <input id="payer" type="tel" inputmode="tel" placeholder="Ton numéro" autocomplete="tel" style="padding-left:110px">
+      <span class="pref" id="dial">+</span>
+    </div>
+    <p class="sub" style="font-size:13px;margin:10px 6px 0">Le paiement doit venir de ce numéro, sinon il ne pourra pas être retrouvé.</p>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Ton numéro sert uniquement à retrouver ton paiement.</span></div>
+  </section>
+
+  <!-- 5 : où envoyer -->
+  <section class="card glow" data-step="5" hidden>
+    <p class="stepno">5 / 6 · Envoi</p>
+    <div class="step-n"><h2>Envoie ton paiement</h2></div>
+    <div class="sum"><div><span>Montant</span><b id="s-amt">—</b></div><div><span>Pays</span><b id="s-ctry">—</b></div><div><span>Moyen</span><b id="s-meth">—</b></div></div>
+    <div class="acct">
+      <div class="mname" id="acct-m">WAVE</div>
+      <span class="num" id="recv">—</span>
+      <div class="nm">Nom : <b>DEV PAPINO</b></div>
+      <button class="btn copy-ok" id="copy" type="button">Copier le numéro</button>
+    </div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Envoie exactement le montant affiché, au nom <b>DEV PAPINO</b>. Une différence de montant retarde la validation.</span></div>
+  </section>
+
+  <!-- 6 : référence du paiement -->
+  <section class="card" data-step="6" hidden>
+    <p class="stepno">6 / 6 · Preuve</p>
+    <div class="step-n"><h2>Entre l’ID de ta transaction</h2></div>
+    <div class="in">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
+      <input id="ref" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="ID ou numéro du reçu">
+    </div>
+    <div class="refbox">Tu le trouves dans le SMS ou le reçu de confirmation après ton paiement. Il ressemble souvent à une suite de chiffres et de lettres.</div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Sans cet ID, ton dépôt peut prendre plus de temps à être vérifié.</span></div>
+  </section>
+
+  <!-- envoyé -->
+  <section class="card" id="s-done" hidden>
+    <div class="done">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <h2 style="margin-top:10px">Votre dépôt est en cours de vérification</h2>
+      <p class="sub" style="margin-top:8px">Ton solde sera mis à jour dès que le paiement est validé. Tu peux suivre le statut dans ton historique.</p>
+      <p class="sub" style="margin-top:10px;font-size:13px">Référence : <b id="done-id" style="color:var(--text)"></b></p>
+    </div>
+    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Garde la capture de ton paiement au cas où une vérification est demandée.</span></div>
+    <div class="row2" style="margin-top:14px">
+      <a class="btn ghost" href="compte.html#historique">Historique</a>
+      <a class="btn" href="accueil.html">Accueil</a>
     </div>
   </section>
 
-  <section>
-    <h2 class="sec">Service</h2>
-    <div class="list" id="services" aria-label="Services"></div>
-  </section>
+  <div class="nav2" id="nav">
+    <button class="btn ghost" id="prev" type="button">Retour</button>
+    <button class="btn" id="next" type="button">Continuer</button>
+  </div>
 </main>
 
-<div class="sheet-ov" id="ov" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" tabindex="-1">
-    <div class="grab"></div>
-    <div class="sh-head">
-      <button class="rb" id="back" type="button" hidden aria-label="Retour aux pays"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <img class="logo-big" id="sh-logo" alt="">
-      <div class="sh-title"><h2 id="sh-t"></h2><p class="sub" id="sh-sub">Choisis un pays</p></div>
-      <button class="rb" id="sh-x" type="button" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
-    </div>
-
-    <div id="v-list">
-      <div class="in search">
-        <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-        <input id="q" type="search" placeholder="Rechercher un pays" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="Rechercher un pays">
-        <button class="clr" id="clr" type="button" hidden aria-label="Effacer"><svg class="ic" viewBox="0 0 24 24" width="18" height="18"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
-      </div>
-      <p class="count" id="count" aria-live="polite"></p>
-      <div class="countries" id="countries"></div>
-      <div class="empty" id="none" hidden>Aucun pays trouvé.<br>Vérifie l'orthographe.</div>
-    </div>
-
-    <div id="v-detail" hidden>
-      <div class="flagbig" id="d-flag"></div>
-      <h3 id="d-name"></h3>
-      <p class="sub" id="d-dial"></p>
-      <div class="nums" id="d-nums"></div>
-      <div class="empty" id="d-empty">
-        <svg class="ic" width="34" height="34" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>
-        <b>Aucun numéro pour le moment</b>
-        <span class="sub" style="font-size:14px">Tes numéros et tes codes apparaîtront ici.</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="sheet-ov" id="buyov" hidden>
-  <div class="buy-card" role="dialog" aria-modal="true" aria-labelledby="b-svc">
-    <div class="bflag" id="b-flag"></div>
-    <p class="bk" id="b-svc"></p>
-    <div class="bnum" id="b-num">—</div>
-    <div class="bprice">
-      <span class="bold-lbl">Prix</span>
-      <div class="bp-old" id="b-old"></div>
-      <div class="bp-row"><strong class="bp-now" id="b-now"></strong><em class="bp-pct" id="b-pct"></em></div>
-    </div>
-    <div class="bst"><span class="live">Code SMS en cours</span><p>Le code apparaîtra ici dès qu’il est reçu. Garde cette page ouverte.</p></div>
-    <button class="btn" id="b-wa" type="button" style="width:100%">Payer sur WhatsApp</button>
-    <button class="btn ghost" id="b-x" type="button" style="width:100%;margin-top:10px">Fermer</button>
-  </div>
-</div><script src="app.js"></script>
+<script src="app.js"></script>
 <script src="nav.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 
-/* services affichés (logos dans icons/services/) */
-const SERVICES=[
-  {id:'whatsapp', name:'WhatsApp',  logo:'icons/services/whatsapp.png'},
-  {id:'telegram', name:'Telegram',  logo:'icons/services/telegram.png'},
-  {id:'tiktok',   name:'TikTok',    logo:'icons/services/tiktok.png'},
-  {id:'facebook', name:'Facebook',  logo:'icons/services/facebook.png'},
-  {id:'instagram',name:'Instagram', logo:'icons/services/instagram.png'}
+/* Pays où les moyens existent. */
+const COUNTRIES=[
+  {code:'SN',name:'Sénégal',dial:'221',wave:true,om:true},
+  {code:'CI',name:'Côte d’Ivoire',dial:'225',wave:true,om:true},
+  {code:'ML',name:'Mali',dial:'223',wave:true,om:true},
+  {code:'BF',name:'Burkina Faso',dial:'226',wave:true,om:true},
+  {code:'GN',name:'Guinée',dial:'224',wave:false,om:true},
+  {code:'CM',name:'Cameroun',dial:'237',wave:false,om:true},
+  {code:'NE',name:'Niger',dial:'227',wave:false,om:true},
+  {code:'MG',name:'Madagascar',dial:'261',wave:false,om:true},
+  {code:'CD',name:'RD Congo',dial:'243',wave:false,om:true},
+  {code:'UG',name:'Ouganda',dial:'256',wave:true,om:false}
 ];
-/* Numéros disponibles : NUMBERS[service][code pays] = ['+30412346788', …]. Ils s'affichent masqués : +304••••6788.
-   Vide pour le moment. Exemple : const NUMBERS={whatsapp:{GR:['+30412346788']}}; */
-/* Prix par service et par pays : ancien prix barré, prix actuel. La réduction (-%) se calcule toute seule. */
-const PRICE_NUM={tiktok:{NO:{old:1000,now:700}}};
-/* Achat par WhatsApp : mets ici ton numéro WhatsApp (format international, sans +, ex. 221755545742) */
-const BUY_WA='';
-const NUMBERS={
-  /* TikTok – Norvège (+47) : mets ici les 50 numéros au format international, ex. '+4741234567' */
-  tiktok:{NO:['+4794039945','+4794158014','+4794171341','+4794192947','+4791914333','+4791917660','+4791918953','+4791922872','+4791923967','+4794869778','+4794870530','+4794871243','+4794871284','+4794875616','+4794804065','+4794860223','+4794864214','+4794866811']}
+/* Numéros de réception par moyen et pays. Ajoute une ligne quand tu as le numéro d'un pays. */
+const RECEIVE={
+  'Wave':{SN:'+221 755545742'},
+  'Orange Money':{SN:'+221 711192303'}
 };
-function maskNumber(n){const d=String(n).replace(/\D/g,'');return d.length<9?'+'+d:'+'+d.slice(0,3)+'••••'+d.slice(-4)}
-
-/* ───── tous les pays du monde (noms en français générés par le navigateur) ───── */
-const CODES=('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ '+
-  'DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP '+
-  'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ '+
-  'OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ '+
-  'UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW').split(' ');
-let dn=null;try{dn=new Intl.DisplayNames(['fr'],{type:'region'})}catch{}
-const OVERRIDE={XK:'Kosovo'};
-const COUNTRIES=CODES.map(c=>{let n='';try{n=dn?dn.of(c):''}catch{}if(!n||n===c)n=OVERRIDE[c]||c;return{code:c,name:n}})
-  .sort((a,b)=>a.name.localeCompare(b.name,'fr'));
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-COUNTRIES.forEach(c=>c.key=norm(c.name)+' '+c.code.toLowerCase());
-
-/* drapeau : image, ou émoji si l'image ne charge pas */
-const emoji=code=>String.fromCodePoint(...[...code].map(ch=>127397+ch.charCodeAt(0)));
-function flag(code){
-  const img=new Image();img.className='flag';img.alt='';img.loading='lazy';img.decoding='async';
-  const lc=code.toLowerCase();
-  img.src='https://flagcdn.com/w40/'+lc+'.png';
-  img.srcset='https://flagcdn.com/w40/'+lc+'.png 1x, https://flagcdn.com/w80/'+lc+'.png 2x';
-  img.onerror=()=>{const e=document.createElement('span');e.className='flag-e';e.textContent=emoji(code);img.replaceWith(e)};
-  return img;
-}
-
-/* ───── logos des services : cherche plusieurs noms et dossiers ───── */
-const EXTS=['.png','.webp','.jpg','.jpeg','.svg'];
-function candidates(s){
-  const cap=s.name.replace(/[^A-Za-z]/g,'');
-  const out=[s.logo];
-  ['icons/services/'+s.id,'icons/'+s.id,'icons/services/'+cap,'icons/'+cap].forEach(p=>EXTS.forEach(e=>{const u=p+e;if(!out.includes(u))out.push(u)}));
-  return out;
-}
-function loadLogo(img,s,fail){
-  const l=candidates(s);let i=0;
-  const next=()=>{if(i>=l.length){if(fail)fail();return}img.src=l[i++]};
-  img.onload=()=>{s.ok=img.getAttribute('src');img.onerror=null};
-  img.onerror=next;
-  next();
-}
-
-/* ───── liste des services ───── */
-const list=$('#services');
-SERVICES.forEach(s=>{
-  const b=document.createElement('button');b.type='button';b.className='item svc';
-  b.innerHTML='<img alt="" width="52" height="52"><div class="txt"><b></b><span>Aucun numéro pour le moment</span></div>'+
-    '<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  b.querySelector('b').textContent=s.name;
-  const total=Object.values(NUMBERS[s.id]||{}).reduce((n,l)=>n+l.length,0);
-  const cnt=b.querySelector('.txt span');
-  if(total){cnt.className='live';cnt.textContent=total+' numéro'+(total>1?'s':'')+' disponible'+(total>1?'s':'')}
-  else cnt.textContent='Aucun numéro pour le moment';
-  const im=b.querySelector('img');
-  loadLogo(im,s,()=>{const d=document.createElement('div');d.className='av';d.textContent=s.name[0];im.replaceWith(d)});
-  b.onclick=()=>openSheet(s,b);
-  list.appendChild(b);
-});
-
-/* ───── fenêtre : pays + recherche ───── */
-const ov=$('#ov'),sheet=ov.querySelector('.sheet'),logo=$('#sh-logo'),title=$('#sh-t'),sub=$('#sh-sub');
-const vList=$('#v-list'),vDetail=$('#v-detail'),back=$('#back'),q=$('#q'),clr=$('#clr'),box=$('#countries'),none=$('#none'),count=$('#count');
-/* ───── Serveur 1 : pays disponibles avec leur indicatif (code pays, indicatif) ───── */
-const SERVER1=[['SV','+503'],['CI','+225'],['TW','+886'],['GR','+30'],['IL','+972'],['SN','+221'],['KM','+269'],['GH','+233'],['DJ','+253'],['ME','+382'],['TR','+90'],['PA','+507']];
-/* Disponibilité par service (prioritaire sur le serveur) :
-   'serveur' = suit le serveur choisi ; tableau = seulement ces pays ; 'epuise' = aucun pays */
-const SVC={
-  whatsapp:'serveur',
-  telegram:['SN'],
-  tiktok:['NO'],
-  instagram:'epuise',
-  facebook:'serveur'
+const NAME='DEV PAPINO';
+const AMOUNTS=[500,1000,2000,5000,10000];
+const LOGO={'Wave':['icons/payment/wave','icons/wave','icons/Wave'],'Orange Money':['icons/payment/orange-money','icons/orange-money','icons/Orange Money','icons/orange']};
+const EXT=['.png','.webp','.jpg','.jpeg','.svg'];
+const LAST=6;
+const MSTEPS={
+  'Wave':['Ouvre l’application Wave sur ton téléphone.','Envoie le montant au numéro DEV PAPINO affiché à l’étape 5.','Garde le reçu Wave : tu y trouveras l’ID de transaction pour l’étape 6.'],
+  'Orange Money':['Ouvre l’application Orange Money ou ton menu USSD.','Envoie le montant au numéro DEV PAPINO affiché à l’étape 5.','Garde le SMS de confirmation : tu y trouveras l’ID de transaction pour l’étape 6.']
 };
-const DIAL={SV:'+503',CI:'+225',TW:'+886',GR:'+30',IL:'+972',SN:'+221',KM:'+269',GH:'+233',DJ:'+253',ME:'+382',TR:'+90',PA:'+507',NO:'+47'};
-const S1=SERVER1.map(([code,dial])=>{const c=COUNTRIES.find(x=>x.code===code);return c?Object.assign({},c,{dial,key:c.key+' '+dial.replace(/\D/g,'')}):console.warn('Pays inconnu :',code)}).filter(Boolean);
-/* Serveur 2 : tous les pays, tous marqués « Épuisé » */
 
-let server=1,current=null,last=null,rows=[];
-const chev='<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+let step=1,amount=0,method=null,country=null,doneId='';
+const inp=$('#amt'),sel=$('#country'),pay=$('#payer'),dialEl=$('#dial');
+const mBtn=m=>document.querySelector('.meth[data-m="'+m+'"]');
+const cur=()=>COUNTRIES.find(x=>x.code===country);
+const recvOf=()=>((RECEIVE[method]||{})[country]||'');
 
-function build(){
-  box.replaceChildren();rows=[];
-  const out=server===2,rule=(current&&SVC[current.id])||'serveur',frag=document.createDocumentFragment();
-  let src;
-  if(rule==='epuise')src=[];
-  else if(Array.isArray(rule)){src=rule.map(code=>{const c=COUNTRIES.find(x=>x.code===code);return c?Object.assign({},c,{dial:DIAL[code]||''}):null}).filter(Boolean)}
-  else src=out?COUNTRIES:S1;
-  const epuise=rule==='epuise';
-  src.forEach(c=>{
-    const b=document.createElement('button');b.type='button';b.className='crow'+(out?' out':'');
-    const n=document.createElement('span');n.className='n';n.textContent=c.name;
-    b.append(flag(c.code),n);
-    if(out){
-      const t=document.createElement('span');t.className='bad';t.textContent='Épuisé';b.append(t);
-      b.setAttribute('aria-disabled','true');
-      b.onclick=()=>{if(window.DPO)DPO.info('Épuisé','Ce pays est épuisé sur le Serveur 2.')};
-    }else{
-      if(c.dial){const d=document.createElement('span');d.className='dial';d.textContent=c.dial;b.append(d)}
-      b.insertAdjacentHTML('beforeend',chev);
-      b.onclick=()=>pickCountry(c);
-    }
-    c.el=b;rows.push(c);frag.appendChild(b);
-  });
-  box.appendChild(frag);
+AMOUNTS.forEach(v=>{
+  const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');
+  b.textContent=DPO.fmt(v);
+  b.onclick=()=>{amount=v;inp.value='';document.querySelectorAll('#amounts .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));DPO.tap()};
+  $('#amounts').appendChild(b);
+});
+inp.oninput=()=>{amount=Number(inp.value)||0;document.querySelectorAll('#amounts .chip').forEach(c=>c.setAttribute('aria-pressed','false'))};
+
+const ph=document.createElement('option');ph.value='';ph.textContent='Choisis ton pays';sel.appendChild(ph);
+COUNTRIES.forEach(c=>{const o=document.createElement('option');o.value=c.code;o.textContent=c.name+' (+'+c.dial+')';sel.appendChild(o)});
+sel.onchange=()=>{country=sel.value||null;refreshMethods();DPO.tap()};
+
+function logoFor(btn,m){
+  const wrap=btn.querySelector('.lg-wrap'),list=[];
+  LOGO[m].forEach(p=>EXT.forEach(e=>list.push(p+e)));
+  const img=document.createElement('img');img.className='lg';img.alt='';
+  let i=0;
+  img.onerror=()=>{if(i>=list.length){const d=document.createElement('span');d.className='lt';d.textContent=m[0];img.replaceWith(d);return}img.src=list[i++]};
+  wrap.replaceChildren(img);img.src=list[i++];
 }
-const isEpuise=()=>!!current&&SVC[current.id]==='epuise';
-function filter(){
-  const t=norm(q.value);let n=0;
-  rows.forEach(c=>{const ok=!t||c.key.includes(t);c.el.hidden=!ok;if(ok)n++});
-  count.textContent=n+' pays';
-  const empty=n===0;none.hidden=!empty;box.hidden=empty;clr.hidden=!q.value;
-  if(empty){
-    if(isEpuise())none.innerHTML='<b style="color:var(--err)">Épuisé</b><br>Ce service est épuisé pour le moment.';
-    else if(!rows.length&&!t)none.innerHTML='Les pays du Serveur '+server+' arrivent bientôt.';
-    else none.innerHTML='Aucun pays trouvé.<br>Vérifie l\u2019orthographe.';
-  }
-}
-q.addEventListener('input',filter);
-clr.onclick=()=>{q.value='';filter();q.focus()};
-
-/* choix du serveur */
-document.querySelectorAll('.srv').forEach(b=>b.onclick=()=>{
-  if(b.dataset.s==='2'){ /* Serveur 2 épuisé : message d'erreur, on reste sur le Serveur 1 */
-    if(window.DPO)DPO.error('Épuisé','Le Serveur 2 est épuisé pour le moment. Utilise le Serveur 1.');
-    return;
-  }
-  server=Number(b.dataset.s);
-  document.querySelectorAll('.srv').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  if(window.DPO)DPO.tap();
+document.querySelectorAll('.meth').forEach(b=>{
+  logoFor(b,b.dataset.m);
+  b.onclick=()=>{method=b.dataset.m;document.querySelectorAll('.meth').forEach(x=>x.setAttribute('aria-pressed',x===b));showMethod(method);DPO.tap()};
 });
 
-function showList(){
-  vDetail.hidden=true;vList.hidden=false;back.hidden=true;
-  sub.textContent='Serveur '+server+' · Choisis un pays';
+function showMethod(m){
+  const p=$('#mpanel');
+  $('#mtitle').textContent=m;
+  $('#msteps').replaceChildren(...MSTEPS[m].map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
+  /* logo grand format : même image que sur le bouton, sinon la lettre */
+  const src=document.querySelector('.meth[data-m="'+m+'"] img.lg');
+  const holder=$('#mlogo');holder.replaceChildren();
+  if(src&&src.naturalWidth){const im=document.createElement('img');im.className='mbig';im.alt=m;im.src=src.src;holder.appendChild(im)}
+  else{const d=document.createElement('span');d.className='mbig-t';d.textContent=m[0];holder.appendChild(d)}
+  p.hidden=false;
 }
-function openBuy(n,pr,c){
-  const svc=(current&&current.name)||'';
-  const fl=$('#b-flag');fl.replaceChildren(flag(c.code));
-  $('#b-svc').textContent=svc+' · '+c.name;
-  $('#b-num').textContent=maskNumber(n);
-  if(pr){
-    const pct=Math.round((pr.old-pr.now)/pr.old*100);
-    $('#b-old').textContent=DPO.fmt(pr.old);
-    $('#b-now').textContent=DPO.fmt(pr.now);
-    $('#b-pct').textContent='-'+pct+'%';
-    $('#b-pct').hidden=false;
-  }else{$('#b-old').textContent='';$('#b-now').textContent='Prix à définir';$('#b-pct').hidden=true}
-  $('#b-wa').onclick=()=>{
-    if(!BUY_WA){if(window.DPO)DPO.info('Contact bientôt disponible','Le contact WhatsApp n’est pas encore configuré.');return}
-    const txt='Bonjour, je veux acheter ce numéro : '+svc+' · '+c.name+' · '+maskNumber(n)+(pr?' · '+DPO.fmt(pr.now):'')+'. Peux-tu me confirmer le paiement ?';
-    window.open('https://wa.me/'+BUY_WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
-  };
-  $('#buyov').hidden=false;requestAnimationFrame(()=>$('#buyov').classList.add('on'));
-  if(window.DPO)DPO.tap();
-}
-function closeBuy(){
-  $('#buyov').classList.remove('on');
-  setTimeout(()=>$('#buyov').hidden=true,250);
-}
-$('#b-x').onclick=closeBuy;
-$('#buyov').addEventListener('click',e=>{if(e.target.id==='buyov')closeBuy()});
 
-function pickCountry(c){
-  $('#d-flag').replaceChildren(flag(c.code));
-  $('#d-name').textContent=c.name;
-  $('#d-dial').textContent=c.dial||'';
-  const nums=((NUMBERS[current&&current.id]||{})[c.code])||[],nb=$('#d-nums');
-  nb.replaceChildren();
-  nums.forEach(n=>{
-    const r=document.createElement('div');r.className='numrow';
-    const pr=((PRICE_NUM[current&&current.id]||{})[c.code])||null;
-    r.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><div class="nbox"><b></b>'+
-      (pr?'<div class="pr"><s></s><strong></strong><em></em></div>':'')+'</div><button type="button" class="btn buy-n" style="height:38px;padding:0 16px;font-size:13.5px">Acheter</button>';
-    r.querySelector('.nbox > b').textContent=maskNumber(n);
-    if(pr){
-      const pct=Math.round((pr.old-pr.now)/pr.old*100);
-      r.querySelector('s').textContent=DPO.fmt(pr.old);
-      r.querySelector('strong').textContent=DPO.fmt(pr.now);
-      r.querySelector('em').textContent='-'+pct+'%';
-    }
-    r.querySelector('.buy-n').onclick=()=>openBuy(n,pr,c);
-    nb.appendChild(r);
+function refreshMethods(){
+  const c=cur();
+  ['Wave','Orange Money'].forEach(m=>{
+    const b=mBtn(m),ok=!!c&&(m==='Wave'?c.wave:c.om);
+    b.disabled=!ok;b.querySelector('small').textContent=!c?'':ok?'':'Non disponible ici';
+    if(!ok&&method===m){method=null;b.setAttribute('aria-pressed','false')}
   });
-  $('#d-empty').hidden=nums.length>0;
-  vList.hidden=true;vDetail.hidden=false;back.hidden=false;vDetail.scrollTop=0;
-  sub.textContent='Serveur '+server+' · '+c.name;
-  if(window.DPO)DPO.tap();
+  dialEl.textContent=c?'+'+c.dial:'+';
 }
-back.onclick=showList;
 
-function openSheet(s,from){
-  current=s;last=from;build();
-  logo.style.display='';logo.onerror=()=>{logo.style.display='none'};logo.src=s.ok||s.logo;logo.alt=s.name;
-  title.textContent=s.name;
-  q.value='';filter();showList();box.scrollTop=0;
-  ov.hidden=false;document.body.style.overflow='hidden';
-  requestAnimationFrame(()=>{ov.classList.add('on');sheet.focus({preventScroll:true})});
-  if(window.DPO)DPO.tap();
+function show(n){
+  step=n;
+  document.querySelectorAll('[data-step]').forEach(s=>s.hidden=Number(s.dataset.step)!==n);
+  $('#s-done').hidden=true;
+  document.querySelectorAll('#prog span').forEach((s,i)=>s.classList.toggle('on',i<n));
+  $('#prev').hidden=n===1;$('#nav').hidden=false;
+  $('#next').textContent=n===5?'J’ai payé':n===LAST?'Envoyer ma demande':'Continuer';
+  if(n===5){
+    const c=cur(),r=recvOf();
+    $('#acct-m').textContent=(method||'').toUpperCase();
+    $('#recv').textContent=r||'Numéro bientôt disponible';
+    $('#copy').disabled=!r;
+    $('#s-amt').textContent=DPO.fmt(amount);$('#s-ctry').textContent=c?c.name:'—';$('#s-meth').textContent=method||'—';
+  }
+  $('#next').disabled=n===5&&!recvOf();
+  window.scrollTo({top:0,behavior:'smooth'});
 }
-function closeSheet(){
-  ov.classList.remove('on');document.body.style.overflow='';
-  setTimeout(()=>{ov.hidden=true;if(last)last.focus({preventScroll:true})},260);
+function check(n){
+  if(n===1&&amount<1)return DPO.error('Montant requis','Choisis un montant ou saisis-le dans le champ.');
+  if(n===2&&!country)return DPO.error('Pays requis','Sélectionne le pays où tu te trouves.');
+  if(n===3&&!method)return DPO.error('Moyen requis','Sélectionne Wave ou Orange Money.');
+  if(n===4&&pay.value.replace(/\D/g,'').length<6)return DPO.error('Numéro incomplet','Saisis le numéro complet qui enverra le paiement.');
+  if(n===6&&$('#ref').value.trim().length<6)return DPO.error('ID requis','Entre l’ID ou le numéro du reçu (au moins 6 caractères).');
+  return true;
 }
-$('#sh-x').onclick=closeSheet;
-ov.addEventListener('click',e=>{if(e.target===ov)closeSheet()});
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||ov.hidden)return;
-  if(!vDetail.hidden)showList();else closeSheet();
-});
+$('#next').onclick=async()=>{
+  if(!check(step))return;
+  if(step<LAST)return show(step+1);
+  await send();
+};
+$('#prev').onclick=()=>show(Math.max(1,step-1));
+
+$('#copy').onclick=async()=>{
+  const t=recvOf().replace(/\s/g,'');
+  if(!t)return;
+  try{await navigator.clipboard.writeText(t);DPO.success('Numéro copié',t,{duration:1800})}
+  catch{DPO.info('Copie indisponible','Note le numéro : '+t)}
+};
+
+async function send(){
+  if(!DPO.user)return DPO.error('Chargement','Réessaie dans un instant.');
+  const b=$('#next');b.disabled=true;
+  try{
+    const {F}=DPO.fb,u=DPO.user,c=cur(),ref=$('#ref').value.trim().slice(0,60);
+    const doc=await F.addDoc(F.collection(DPO.db,'deposits'),{
+      uid:u.uid,amount,method,status:'pending',country:c.code,reference:ref,
+      payer:'+'+c.dial+pay.value.replace(/\D/g,'').slice(0,15),
+      createdAt:F.serverTimestamp()
+    });
+    try{await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await u.getIdToken()},body:JSON.stringify({depositId:doc.id})})}catch{}
+    doneId=ref;
+    document.querySelectorAll('[data-step]').forEach(s=>s.hidden=true);
+    $('#done-id').textContent=ref;
+    $('#s-done').hidden=false;$('#nav').hidden=true;
+    document.querySelectorAll('#prog span').forEach(s=>s.classList.add('on'));
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){
+    DPO.error('Demande non envoyée','Vérifie ta connexion puis appuie à nouveau sur Envoyer.');
+  }
+  b.disabled=false;
+}
+show(1);
 </script>
 </body>
 </html>
