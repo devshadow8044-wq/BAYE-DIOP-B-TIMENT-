@@ -85,6 +85,12 @@
 .numrow .ic{color:var(--lav)}
 .numrow b{flex:1;font:800 17px Sora,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .buy-n{box-shadow:0 0 18px rgba(124,58,237,.5)}
+.nbox{flex:1;min-width:0;display:grid;gap:4px}
+.nbox > b{flex:none}
+.pr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pr s{font:600 13px Manrope,sans-serif;color:var(--muted)}
+.pr strong{font:800 15px Sora,sans-serif;color:var(--ok)}
+.pr em{font:800 11.5px Manrope,sans-serif;font-style:normal;color:#fff;background:linear-gradient(135deg,#ef4444,#f97316);border-radius:999px;padding:2px 8px;box-shadow:0 0 12px rgba(239,68,68,.45)}
 .okb{flex:none;font:700 11.5px Manrope,sans-serif;color:var(--ok);border:1px solid rgba(110,231,183,.45);background:rgba(110,231,183,.1);border-radius:999px;padding:3px 10px}
 
 /* pays épuisés (Serveur 2) */
@@ -177,6 +183,8 @@ const SERVICES=[
 ];
 /* Numéros disponibles : NUMBERS[service][code pays] = ['+30412346788', …]. Ils s'affichent masqués : +304••••6788.
    Vide pour le moment. Exemple : const NUMBERS={whatsapp:{GR:['+30412346788']}}; */
+/* Prix par service et par pays : ancien prix barré, prix actuel. La réduction (-%) se calcule toute seule. */
+const PRICE_NUM={tiktok:{NO:{old:1000,now:700}}};
 /* Achat par WhatsApp : mets ici ton numéro WhatsApp (format international, sans +, ex. 221755545742) */
 const BUY_WA='';
 const NUMBERS={
@@ -326,8 +334,16 @@ function pickCountry(c){
   nb.replaceChildren();
   nums.forEach(n=>{
     const r=document.createElement('div');r.className='numrow';
-    r.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><b></b><button type="button" class="btn buy-n" style="height:38px;padding:0 16px;font-size:13.5px">Acheter</button>';
-    r.querySelector('b').textContent=maskNumber(n);
+    const pr=((PRICE_NUM[current&&current.id]||{})[c.code])||null;
+    r.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><div class="nbox"><b></b>'+
+      (pr?'<div class="pr"><s></s><strong></strong><em></em></div>':'')+'</div><button type="button" class="btn buy-n" style="height:38px;padding:0 16px;font-size:13.5px">Acheter</button>';
+    r.querySelector('.nbox > b').textContent=maskNumber(n);
+    if(pr){
+      const pct=Math.round((pr.old-pr.now)/pr.old*100);
+      r.querySelector('s').textContent=DPO.fmt(pr.old);
+      r.querySelector('strong').textContent=DPO.fmt(pr.now);
+      r.querySelector('em').textContent='-'+pct+'%';
+    }
     r.querySelector('.buy-n').onclick=()=>{
       if(!BUY_WA){if(window.DPO)DPO.info('Achat bientôt disponible','Le contact WhatsApp n’est pas encore configuré.');return}
       const svc=(current&&current.name)||'';
