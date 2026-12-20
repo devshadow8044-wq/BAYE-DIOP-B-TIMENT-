@@ -1,0 +1,303 @@
+/* Bot admin DEV PAPINO OTP : reçoit les messages Telegram (webhook) et modifie la base Firebase.
+   Le site lit la même base, donc tout ce que tu fais ici s'affiche sur le site. */
+const { init } = require('./_fb');
+const { call, admins, esc, money, depositText, depositButtons, toGroup } = require('./_tg');
+
+const send = (chat, text, extra) =>
+  call('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+
+async function sendLong(chat, lines, head) {
+  let buf = head ? head + '\n\n' : '';
+  for (const l of lines) {
+    if (buf.length + l.length > 3500) { await send(chat, buf); buf = ''; }
+    buf += l + '\n';
+  }
+  if (buf.trim()) await send(chat, buf);
+}
+
+const when = t => { try { return t.toDate().toLocaleString('fr-FR', { timeZone: 'UTC' }) + ' UTC'; } catch { return '—'; } };
+
+const HELP = `🛠 <b>Espace admin DEV PAPINO OTP</b>
+
+<b>Clients</b>
+/client <code>pseudo|e-mail</code> : fiche d'un client
+/credit <code>pseudo montant [note]</code> : ajouter du solde
+/debit <code>pseudo montant [note]</code> : retirer du solde
+/bloquer <code>pseudo</code> · /debloquer <code>pseudo</code>
+/historique <code>pseudo</code> : derniers mouvements
+/derniers : derniers inscrits · /top : plus gros soldes
+
+<b>Dépôts et commandes</b>
+/depots : demandes en attente (boutons Valider / Refuser)
+/commandes <code>[nombre]</code> : dernières commandes
+/stats : chiffres du site
+
+<b>Services et prix</b>
+/services : liste des services
+/service_ajouter <code>id Nom</code> (ex. <code>tiktok TikTok</code>)
+/service_on <code>id</code> · /service_off <code>id</code>
+/prix <code>id CODE montant</code> (CODE = pays ISO comme SN, FR, ou * pour tous)
+/prix_liste <code>id</code> · /prix_supprimer <code>id CODE</code>
+
+<b>Messages aux clients</b>
+/annonce <code>texte</code> : message affiché à tous sur le site
+/annonce_off : retirer l'annonce`;
+
+const MENU = { reply_markup: { inline_keyboard: [
+  [{ text: '📊 Stats', callback_data: 'menu:stats' }, { text: '💳 Dépôts', callback_data: 'menu:depots' }],
+  [{ text: '🧾 Commandes', callback_data: 'menu:commandes' }, { text: '🆕 Derniers inscrits', callback_data: 'menu:derniers' }],
+  [{ text: '🛠 Services', callback_data: 'menu:services' }, { text: '🏆 Top soldes', callback_data: 'menu:top' }],
+] } };
+
+/* ───── outils base de données ───── */
+async function findUser(db, key) {
+  key = String(key || '').trim().toLowerCase();
+  if (!key) return null;
+  if (key.includes('@') && key.indexOf('@') > 0) {
+    const q = await db.collection('users').where('email', '==', key).limit(1).get();
+    return q.empty ? null : { id: q.docs[0].id, ref: q.docs[0].ref, data: q.docs[0].data() };
+  }
+  const n = await db.collection('usernames').doc(key.replace(/^@/, '')).get();
+  if (!n.exists) return null;
+  const ref = db.collection('users').doc(n.data().uid), s = await ref.get();
+  return s.exists ? { id: s.id, ref, data: s.data() } : null;
+}
+
+async function adjust(db, admin, uid, delta, type, note, by) {
+  const ref = db.collection('users').doc(uid);
+  return db.runTransaction(async tx => {
+    const s = await tx.get(ref);
+    if (!s.exists) throw new Error('Client introuvable');
+    const cur = Number(s.data().balance) || 0, next = cur + delta;
+    if (next < 0) throw new Error('Solde insuffisant (' + money(cur) + ')');
+    tx.update(ref, { balance: next });
+    tx.set(db.collection('transactions').doc(), {
+      uid, amount: delta, type, note: note || '', by: String(by), balanceAfter: next,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    return { before: cur, after: next, username: s.data().username };
+  });
+}
+
+async function decideDeposit(db, admin, id, ok, by) {
+  const dref = db.collection('deposits').doc(id);
+  return db.runTransaction(async tx => {
+    const d = await tx.get(dref);
+    if (!d.exists) throw new Error('Dépôt introuvable');
+    const dep = d.data();
+    if (dep.status !== 'pending') return { already: dep.status, dep };
+    const uref = db.collection('users').doc(dep.uid);
+    const u = await tx.get(uref);
+    const username = u.exists ? u.data().username : dep.uid;
+    const ts = admin.firestore.FieldValue.serverTimestamp();
+    if (ok) {
+      if (!u.exists) throw new Error('Client introuvable');
+      const next = (Number(u.data().balance) || 0) + Number(dep.amount);
+      tx.update(uref, { balance: next });
+      tx.set(db.collection('transactions').doc(), {
+        uid: dep.uid, amount: Number(dep.amount), type: 'deposit', note: 'Dépôt ' + (dep.method || ''), by: String(by), balanceAfter: next, createdAt: ts,
+      });
+    }
+    tx.update(dref, { status: ok ? 'approved' : 'refused', decidedAt: ts, decidedBy: String(by) });
+    return { dep, username };
+  });
+}
+
+const amountOf = v => { const n = Number(String(v || '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
+const need = (cond, msg) => { if (!cond) throw new Error(msg); };
+
+/* ───── commandes ───── */
+const CMD = {
+  async aide({ chat }) { await send(chat, HELP, MENU); },
+  async start(c) { await CMD.aide(c); },
+
+  async stats({ db, admin, chat }) {
+    const users = db.collection('users');
+    const [n, sum, pend, ord] = await Promise.all([
+      users.count().get(),
+      users.aggregate({ t: admin.firestore.AggregateField.sum('balance') }).get(),
+      db.collection('deposits').where('status', '==', 'pending').count().get(),
+      db.collection('orders').count().get(),
+    ]);
+    await send(chat, `📊 <b>Stats</b>\n👥 Clients : <b>${n.data().count}</b>\n💰 Soldes cumulés : <b>${money(sum.data().t)}</b>\n💳 Dépôts en attente : <b>${pend.data().count}</b>\n🧾 Commandes : <b>${ord.data().count}</b>`);
+  },
+
+  async client({ db, a, chat }) {
+    const u = await findUser(db, a[0]); need(u, 'Client introuvable. Utilise /client pseudo');
+    const d = u.data, blocked = !!d.blocked;
+    await send(chat, `👤 <b>${esc(d.username)}</b>\n✉️ ${esc(d.email)}\n💰 ${money(d.balance)}\n📅 ${when(d.createdAt)}\n${blocked ? '🚫 <b>Bloqué</b>' : '✅ Actif'}\n🆔 <code>${u.id}</code>`,
+      { reply_markup: { inline_keyboard: [[blocked
+        ? { text: '✅ Débloquer', callback_data: 'blk:' + u.id + ':0' }
+        : { text: '🚫 Bloquer', callback_data: 'blk:' + u.id + ':1' }]] } });
+  },
+
+  async credit(c) { await moveBalance(c, 1); },
+  async debit(c) { await moveBalance(c, -1); },
+
+  async bloquer(c) { await setBlocked(c, true); },
+  async debloquer(c) { await setBlocked(c, false); },
+
+  async historique({ db, a, chat }) {
+    const u = await findUser(db, a[0]); need(u, 'Client introuvable.');
+    const q = await db.collection('transactions').where('uid', '==', u.id).limit(100).get();
+    const rows = q.docs.map(d => d.data()).sort((x, y) => (y.createdAt ? y.createdAt.toMillis() : 0) - (x.createdAt ? x.createdAt.toMillis() : 0)).slice(0, 15);
+    if (!rows.length) return send(chat, 'Aucun mouvement pour ' + esc(u.data.username) + '.');
+    await sendLong(chat, rows.map(r => `${r.amount > 0 ? '➕' : '➖'} ${money(Math.abs(r.amount))} · ${esc(r.type)}${r.note ? ' · ' + esc(r.note) : ''} → ${money(r.balanceAfter)}`), `🧾 <b>${esc(u.data.username)}</b>`);
+  },
+
+  async derniers({ db, chat }) {
+    const q = await db.collection('users').orderBy('createdAt', 'desc').limit(10).get();
+    if (q.empty) return send(chat, 'Aucun client.');
+    await sendLong(chat, q.docs.map(d => { const x = d.data(); return `• <b>${esc(x.username)}</b> · ${esc(x.email)} · ${money(x.balance)}`; }), '🆕 <b>Derniers inscrits</b>');
+  },
+
+  async top({ db, chat }) {
+    const q = await db.collection('users').orderBy('balance', 'desc').limit(10).get();
+    if (q.empty) return send(chat, 'Aucun client.');
+    await sendLong(chat, q.docs.map((d, i) => `${i + 1}. <b>${esc(d.data().username)}</b> · ${money(d.data().balance)}`), '🏆 <b>Plus gros soldes</b>');
+  },
+
+  async depots({ db, chat }) {
+    const q = await db.collection('deposits').where('status', '==', 'pending').limit(20).get();
+    if (q.empty) return send(chat, '✅ Aucun dépôt en attente.');
+    for (const d of q.docs) {
+      const u = await db.collection('users').doc(d.data().uid).get();
+      await send(chat, depositText(d.id, d.data(), u.exists ? u.data().username : null), depositButtons(d.id));
+    }
+  },
+
+  async commandes({ db, a, chat }) {
+    const n = Math.min(Math.max(parseInt(a[0], 10) || 10, 1), 30);
+    const q = await db.collection('orders').orderBy('createdAt', 'desc').limit(n).get();
+    if (q.empty) return send(chat, 'Aucune commande pour le moment.');
+    await sendLong(chat, q.docs.map(d => { const o = d.data(); return `• ${esc(o.service || '?')} · ${esc(o.country || '?')} · ${esc(o.status || '?')} · ${money(o.price)} · <code>${d.id}</code>`; }), '🧾 <b>Commandes</b>');
+  },
+
+  async services({ db, chat }) {
+    const q = await db.collection('services').get();
+    if (q.empty) return send(chat, 'Aucun service enregistré. Ajoute-en un : /service_ajouter whatsapp WhatsApp');
+    await sendLong(chat, q.docs.map(d => { const s = d.data(); return `${s.active === false ? '⛔' : '✅'} <b>${esc(s.name || d.id)}</b> (<code>${esc(d.id)}</code>) · ${Object.keys(s.prices || {}).length} prix`; }), '🛠 <b>Services</b>');
+  },
+
+  async service_ajouter({ db, a, rest, chat }) {
+    const id = (a[0] || '').toLowerCase(); need(/^[a-z0-9_-]{2,30}$/.test(id) && a.length >= 2, 'Format : /service_ajouter id Nom   (ex. tiktok TikTok)');
+    const name = rest.slice(rest.indexOf(a[0]) + a[0].length).trim();
+    await db.collection('services').doc(id).set({ name, active: true }, { merge: true });
+    await send(chat, `✅ Service <b>${esc(name)}</b> ajouté (<code>${id}</code>).`);
+  },
+  async service_on(c) { await setActive(c, true); },
+  async service_off(c) { await setActive(c, false); },
+
+  async prix({ db, a, chat }) {
+    const id = (a[0] || '').toLowerCase(), code = (a[1] || '').toUpperCase(), p = amountOf(a[2]);
+    need(id && /^([A-Z]{2}|\*)$/.test(code) && p, 'Format : /prix id CODE montant   (ex. /prix whatsapp SN 500  ou  /prix whatsapp * 600)');
+    await db.collection('services').doc(id).set({ prices: { [code]: p } }, { merge: true });
+    await send(chat, `✅ Prix <b>${esc(id)}</b> · <b>${esc(code)}</b> : ${money(p)}`);
+  },
+  async prix_supprimer({ db, admin, a, chat }) {
+    const id = (a[0] || '').toLowerCase(), code = (a[1] || '').toUpperCase();
+    need(id && code, 'Format : /prix_supprimer id CODE');
+    await db.collection('services').doc(id).update({ ['prices.' + code]: admin.firestore.FieldValue.delete() });
+    await send(chat, `🗑 Prix ${esc(id)} · ${esc(code)} supprimé.`);
+  },
+  async prix_liste({ db, a, chat }) {
+    const s = await db.collection('services').doc((a[0] || '').toLowerCase()).get(); need(s.exists, 'Service introuvable.');
+    const p = s.data().prices || {}, keys = Object.keys(p).sort();
+    if (!keys.length) return send(chat, 'Aucun prix défini pour ' + esc(s.id) + '.');
+    await sendLong(chat, keys.map(k => `${esc(k)} : ${money(p[k])}`), `💲 <b>${esc(s.data().name || s.id)}</b>`);
+  },
+
+  async annonce({ db, admin, rest, chat }) {
+    need(rest, 'Format : /annonce ton message');
+    await db.collection('announcements').doc('current').set({
+      id: Date.now().toString(36), text: rest.slice(0, 500), active: true, createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    await send(chat, '📢 Annonce publiée : tous les clients la verront sur le site.');
+  },
+  async diffusion(c) { await CMD.annonce(c); },
+  async annonce_off({ db, chat }) {
+    await db.collection('announcements').doc('current').set({ active: false }, { merge: true });
+    await send(chat, '📢 Annonce retirée.');
+  },
+};
+
+async function moveBalance({ db, admin, a, rest, chat, from }, sign) {
+  const amount = amountOf(a[1]); need(a[0] && amount, 'Format : /' + (sign > 0 ? 'credit' : 'debit') + ' pseudo montant [note]');
+  const u = await findUser(db, a[0]); need(u, 'Client introuvable.');
+  const note = rest.split(/\s+/).slice(2).join(' ');
+  const r = await adjust(db, admin, u.id, sign * amount, sign > 0 ? 'credit' : 'debit', note, from.id);
+  await send(chat, `${sign > 0 ? '➕' : '➖'} <b>${esc(r.username)}</b> : ${money(r.before)} → <b>${money(r.after)}</b>`);
+}
+async function setBlocked({ db, a, chat }, value) {
+  const u = await findUser(db, a[0]); need(u, 'Client introuvable.');
+  await u.ref.update({ blocked: value });
+  await send(chat, `${value ? '🚫 Bloqué' : '✅ Débloqué'} : <b>${esc(u.data.username)}</b>`);
+}
+async function setActive({ db, a, chat }, value) {
+  const id = (a[0] || '').toLowerCase(), ref = db.collection('services').doc(id);
+  need((await ref.get()).exists, 'Service introuvable. Voir /services');
+  await ref.update({ active: value });
+  await send(chat, `${value ? '✅ Activé' : '⛔ Désactivé'} : <b>${esc(id)}</b>`);
+}
+
+/* ───── boutons ───── */
+async function onCallback({ db, admin, cb, chat }) {
+  const [kind, x, y] = String(cb.data || '').split(':');
+  const ack = text => call('answerCallbackQuery', { callback_query_id: cb.id, text });
+  const from = cb.from;
+  if (kind === 'menu' && CMD[x]) { await ack(); return CMD[x]({ db, admin, a: [], rest: '', chat, from }); }
+  if (kind === 'blk') {
+    const ref = db.collection('users').doc(x), s = await ref.get();
+    if (!s.exists) return ack('Client introuvable');
+    await ref.update({ blocked: y === '1' });
+    await ack(y === '1' ? 'Bloqué' : 'Débloqué');
+    return send(chat, `${y === '1' ? '🚫 Bloqué' : '✅ Débloqué'} : <b>${esc(s.data().username)}</b>`);
+  }
+  if (kind === 'dep') {
+    const ok = x === 'ok', id = y;
+    try {
+      const r = await decideDeposit(db, admin, id, ok, from.id);
+      if (r.already) return ack('Déjà traité : ' + r.already);
+      await ack(ok ? 'Dépôt validé' : 'Dépôt refusé');
+      toGroup((ok ? '✅ Dépôt validé' : '❌ Dépôt refusé') + ' · ' + esc(r.username) + ' · ' + money(r.dep.amount) + ' · par ' + esc(from.first_name || from.id)).catch(() => {});
+      await call('editMessageText', {
+        chat_id: chat, message_id: cb.message.message_id, parse_mode: 'HTML',
+        text: depositText(id, r.dep, r.username) + `\n\n${ok ? '✅ <b>Validé</b> : solde crédité' : '❌ <b>Refusé</b>'}`,
+      });
+    } catch (e) { await ack('Erreur : ' + e.message); }
+    return;
+  }
+  await ack();
+}
+
+/* ───── point d'entrée ───── */
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') return res.status(200).send('ok');
+  if (!process.env.TELEGRAM_SECRET || req.headers['x-telegram-bot-api-secret-token'] !== process.env.TELEGRAM_SECRET) return res.status(401).end();
+
+  const up = req.body || {}, m = up.message, cb = up.callback_query;
+  const from = (m || cb || {}).from, chat = m ? m.chat.id : cb && cb.message ? cb.message.chat.id : null;
+  if (!from || !chat) return res.status(200).send('ok');
+
+  if (!admins().includes(String(from.id))) {
+    if (m) await send(chat, '⛔ Accès refusé.').catch(() => {});
+    return res.status(200).send('ok');
+  }
+
+  try {
+    const admin = init(), db = admin.firestore();
+    if (cb) await onCallback({ db, admin, cb, chat });
+    else if (m && m.text) {
+      const t = m.text.trim().match(/^\/([a-z_]+)(?:@\w+)?\s*([\s\S]*)$/i);
+      if (!t || !CMD[t[1].toLowerCase()]) await send(chat, 'Commande inconnue. Envoie /aide.');
+      else {
+        const rest = t[2].trim();
+        await CMD[t[1].toLowerCase()]({ db, admin, a: rest.split(/\s+/).filter(Boolean), rest, chat, from });
+      }
+    }
+  } catch (e) {
+    console.error('telegram', e && e.message);
+    await send(chat, '⚠️ ' + esc(e && e.message ? e.message : 'Erreur')).catch(() => {});
+  }
+  return res.status(200).send('ok');
+};
