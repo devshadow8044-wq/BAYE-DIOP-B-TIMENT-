@@ -116,6 +116,27 @@
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(110,231,183,.8);animation:blink 1.2s infinite}
 @keyframes blink{0%,100%{opacity:1;box-shadow:0 0 10px rgba(110,231,183,.9)}50%{opacity:.2;box-shadow:0 0 0 0 rgba(110,231,183,0)}}
 @media (prefers-reduced-motion:reduce){.live::before{animation:none}.sheet,.sheet-ov{transition:none}}
+/* panneau d'achat : drapeau, numéro, prix */
+#buyov{background:rgba(3,2,12,.78);align-items:center;justify-content:center;padding:18px}
+.buy-card{width:min(100%,380px);text-align:center;padding:26px 22px 22px;border-radius:32px;position:relative;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 0%,rgba(124,58,237,.35),transparent 60%),linear-gradient(180deg,rgba(28,17,66,.98),rgba(9,6,28,.99));
+  border:1px solid rgba(167,139,250,.5);box-shadow:0 24px 80px rgba(60,30,160,.55),0 0 60px rgba(124,58,237,.3);
+  transform:translateY(24px) scale(.96);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+#buyov.on .buy-card{transform:none}
+.bflag{display:flex;justify-content:center;margin-bottom:12px}
+.bflag .flag{width:78px;height:78px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px rgba(167,139,250,.5),0 0 30px rgba(124,58,237,.6)}
+.bflag .flag-e{width:auto;font-size:64px;line-height:78px}
+.bk{font:700 12.5px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--lav)}
+.bnum{margin:10px 0 18px;font:800 26px Sora,sans-serif;letter-spacing:.05em;font-variant-numeric:tabular-nums;color:#fff}
+.bprice{padding:14px 16px 16px;border-radius:22px;border:1px solid var(--line);background:rgba(5,3,15,.5);margin-bottom:14px}
+.bold-lbl{display:block;font:700 11.5px Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bp-old{font:600 16px Manrope,sans-serif;color:#9a93c4;margin-top:6px;min-height:22px}
+.bp-old s{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#ff5a7a;opacity:1}
+.bp-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:2px}
+.bp-now{font:800 30px Sora,sans-serif;color:var(--ok);text-shadow:0 0 18px rgba(110,231,183,.35)}
+.bp-pct{font:800 13px Manrope,sans-serif;font-style:normal;color:#fff;background:linear-gradient(135deg,#ef4444,#f97316);border-radius:999px;padding:4px 11px;box-shadow:0 0 14px rgba(239,68,68,.5)}
+.bst{padding:13px 16px;border-radius:20px;border:1px solid rgba(110,231,183,.4);background:rgba(110,231,183,.06);margin-bottom:16px}
+.bst p{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
 </style>
 </head>
 <body data-page="numero">
@@ -184,17 +205,19 @@
 
 <div class="sheet-ov" id="buyov" hidden>
   <div class="buy-card" role="dialog" aria-modal="true" aria-labelledby="b-svc">
-    <div class="grab"></div>
-    <p class="bk">Ton achat</p>
-    <h2 id="b-svc"></h2>
-    <div class="bnum"><span>Numéro</span><b id="b-num">—</b></div>
-    <div class="bpr"><span>Prix</span><div id="b-price"></div></div>
+    <div class="bflag" id="b-flag"></div>
+    <p class="bk" id="b-svc"></p>
+    <div class="bnum" id="b-num">—</div>
+    <div class="bprice">
+      <span class="bold-lbl">Prix</span>
+      <div class="bp-old" id="b-old"></div>
+      <div class="bp-row"><strong class="bp-now" id="b-now"></strong><em class="bp-pct" id="b-pct"></em></div>
+    </div>
     <div class="bst"><span class="live">Code SMS en cours</span><p>Le code apparaîtra ici dès qu’il est reçu. Garde cette page ouverte.</p></div>
     <button class="btn" id="b-wa" type="button" style="width:100%">Payer sur WhatsApp</button>
     <button class="btn ghost" id="b-x" type="button" style="width:100%;margin-top:10px">Fermer</button>
   </div>
-</div>
-<script src="app.js"></script>
+</div><script src="app.js"></script>
 <script src="nav.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -354,16 +377,16 @@ function showList(){
 }
 function openBuy(n,pr,c){
   const svc=(current&&current.name)||'';
+  const fl=$('#b-flag');fl.replaceChildren(flag(c.code));
   $('#b-svc').textContent=svc+' · '+c.name;
   $('#b-num').textContent=maskNumber(n);
-  const pb=$('#b-price');
   if(pr){
     const pct=Math.round((pr.old-pr.now)/pr.old*100);
-    pb.innerHTML='<s></s><strong></strong><em></em>';
-    pb.querySelector('s').textContent=DPO.fmt(pr.old);
-    pb.querySelector('strong').textContent=DPO.fmt(pr.now);
-    pb.querySelector('em').textContent='-'+pct+'%';
-  }else pb.textContent='Prix à définir';
+    $('#b-old').innerHTML='<s></s>';$('#b-old').querySelector('s').textContent=DPO.fmt(pr.old);
+    $('#b-now').textContent=DPO.fmt(pr.now);
+    $('#b-pct').textContent='-'+pct+'%';
+    $('#b-pct').hidden=false;
+  }else{$('#b-old').textContent='';$('#b-now').textContent='Prix à définir';$('#b-pct').hidden=true}
   $('#b-wa').onclick=()=>{
     if(!BUY_WA){if(window.DPO)DPO.info('Contact bientôt disponible','Le contact WhatsApp n’est pas encore configuré.');return}
     const txt='Bonjour, je veux acheter ce numéro : '+svc+' · '+c.name+' · '+maskNumber(n)+(pr?' · '+DPO.fmt(pr.now):'')+'. Peux-tu me confirmer le paiement ?';
