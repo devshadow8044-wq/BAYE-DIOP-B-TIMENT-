@@ -402,7 +402,7 @@ function startLive(){
     snap.forEach(d=>{const x=d.data();if(!x.service||!x.country||!x.number)return;
       const byS=(LIVE[x.service]=LIVE[x.service]||{});(byS[x.country]=byS[x.country]||[]).push(x.number)});
     refreshLive();
-  },()=>{});
+  },err=>{console.error('numbers',err);if(window.DPO)DPO.error('Numéros indisponibles','Le site ne peut pas lire les numéros. Vérifie que firestore.rules est publié.')});
 }
 startLive();
 
