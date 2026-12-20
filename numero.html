@@ -91,7 +91,11 @@
 .crow.out{opacity:.62}
 .crow.out:hover{border-color:var(--line);background:rgba(5,3,15,.55)}
 .bad{flex:none;font:700 11.5px Manrope,sans-serif;color:var(--err);border:1px solid rgba(255,123,156,.5);background:rgba(255,123,156,.1);border-radius:999px;padding:3px 10px}
-@media (prefers-reduced-motion:reduce){.sheet,.sheet-ov{transition:none}}
+/* compteur de numéros : clignote en vert */
+.live{display:inline-flex;align-items:center;gap:6px;margin-top:3px;font:700 12px Manrope,sans-serif;color:var(--ok)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(110,231,183,.8);animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 10px rgba(110,231,183,.9)}50%{opacity:.2;box-shadow:0 0 0 0 rgba(110,231,183,0)}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}.sheet,.sheet-ov{transition:none}}
 </style>
 </head>
 <body data-page="numero">
@@ -229,7 +233,9 @@ SERVICES.forEach(s=>{
     '<svg class="ic go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   b.querySelector('b').textContent=s.name;
   const total=Object.values(NUMBERS[s.id]||{}).reduce((n,l)=>n+l.length,0);
-  b.querySelector('.txt span').textContent=total?total+' numéro'+(total>1?'s':'')+' disponible'+(total>1?'s':''):'Aucun numéro pour le moment';
+  const cnt=b.querySelector('.txt span');
+  if(total){cnt.className='live';cnt.textContent=total+' numéro'+(total>1?'s':'')+' disponible'+(total>1?'s':'')}
+  else cnt.textContent='Aucun numéro pour le moment';
   const im=b.querySelector('img');
   loadLogo(im,s,()=>{const d=document.createElement('div');d.className='av';d.textContent=s.name[0];im.replaceWith(d)});
   b.onclick=()=>openSheet(s,b);
