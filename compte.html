@@ -10,6 +10,31 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+[hidden]{display:none!important}
+.hbtn{width:100%;margin-bottom:12px}
+#historique{scroll-margin-top:16px}
+.fchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.fchips::-webkit-scrollbar{display:none}
+.fchips .chip{flex:none}
+.hrow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:18px;background:rgba(5,3,15,.55);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s}
+.hrow:hover{border-color:var(--lav)}
+.hrow .hi{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgba(124,58,237,.2);color:var(--lav)}
+.hrow .hi .ic{width:18px;height:18px}
+.hrow .ht{flex:1;min-width:0}
+.hrow .ht b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .ht span{font-size:12.5px;color:var(--muted)}
+.hrow .hv{text-align:right;flex:none}
+.hrow .hv b{display:block;font:700 14px Manrope,sans-serif}
+.tag{display:inline-block;margin-top:3px;font:700 11px Manrope,sans-serif;padding:2px 8px;border-radius:999px}
+.t-wait{color:var(--lav);background:rgba(124,58,237,.2)}
+.t-ok{color:var(--ok);background:rgba(110,231,183,.12)}
+.t-no{color:var(--err);background:rgba(255,123,156,.12)}
+#hdetail{margin-top:12px;text-align:left}
+#hdetail .kv span{font-size:13.5px}
+#hdetail .kv b{font-size:13.5px}
+.hsafe{margin-top:12px;font-size:12.5px;color:var(--ok);text-align:center}
+</style>
 </head>
 <body data-page="compte">
 <main class="page">
@@ -26,6 +51,20 @@
     <label class="switch"><span>Sons des messages</span><input type="checkbox" id="snd"></label>
     <button class="btn ghost" id="reset" style="width:100%;margin-top:6px">Changer mon mot de passe</button>
   </section>
+  <button class="btn ghost hbtn" id="hbtn" type="button">Voir mon historique</button>
+  <section class="card" id="historique" hidden>
+    <h2 style="margin-bottom:12px">Historique</h2>
+    <div class="fchips" id="fchips" role="group" aria-label="Filtrer">
+      <button class="chip" type="button" data-f="all" aria-pressed="true">Tout</button>
+      <button class="chip" type="button" data-f="dep" aria-pressed="false">Dépôts</button>
+      <button class="chip" type="button" data-f="num" aria-pressed="false">Numéros</button>
+      <button class="chip" type="button" data-f="mov" aria-pressed="false">Mouvements</button>
+    </div>
+    <div class="list" id="hlist"></div>
+    <div class="empty" id="hempty" hidden>Aucune opération pour le moment.</div>
+    <div class="card" id="hdetail" hidden style="margin-top:14px"></div>
+    <p class="hsafe">Les dépôts sont mis à jour dès qu’ils sont vérifiés. Pour toute question, garde ton ID de transaction.</p>
+  </section>
   <button class="btn danger" id="out">Se déconnecter</button>
 </main>
 <script src="app.js"></script>
@@ -40,12 +79,93 @@ DPO.ready.then(({user,profile})=>{
   if(!user)return;
   $('#u').textContent=profile.username;$('#m').textContent=user.email;$('#b').textContent=DPO.fmt(profile.balance);
   const c=profile.createdAt&&profile.createdAt.toDate?profile.createdAt.toDate():null;
+  DPO.watch(p=>{$('#b').textContent=DPO.fmt(p.balance)});
   $('#d').textContent=c?c.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'—';
   $('#reset').onclick=async()=>{
     try{await DPO.fb.A.sendPasswordResetEmail(DPO.auth,user.email);DPO.success('E-mail envoyé','Ouvre ta boîte mail pour choisir un nouveau mot de passe.')}
     catch{DPO.error('Envoi impossible','Réessaie dans un instant.')}
   };
 });
+</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const TXT={pending:'En cours de vérification',approved:'Validé',refused:'Refusé'};
+const TAG={pending:'t-wait',approved:'t-ok',refused:'t-no'};
+const ORD={done:'Reçu',delivered:'Reçu',success:'Reçu',pending:'En cours',failed:'Échoué',refused:'Refusé',cancelled:'Annulé'};
+const OTAG={'Reçu':'t-ok','En cours':'t-wait','Échoué':'t-no','Refusé':'t-no','Annulé':'t-no'};
+const fmtDate=t=>{try{return t.toDate().toLocaleString('fr-FR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return ''}};
+const ts=x=>{try{return x.createdAt.toMillis()}catch{return 0}};
+let items=[],filter='all',loaded=false;
+
+DPO.ready.then(({user})=>{
+  if(!user)return;
+  $('#hbtn').onclick=()=>toggle(user);
+  if(location.hash==='#historique')toggle(user,true);
+  document.querySelectorAll('#fchips .chip').forEach(b=>b.onclick=()=>{
+    filter=b.dataset.f;
+    document.querySelectorAll('#fchips .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    render();DPO.tap();
+  });
+});
+
+async function toggle(user,force){
+  const sec=$('#historique');
+  const open=force===true||sec.hidden;
+  sec.hidden=!open;
+  if(open){sec.scrollIntoView({behavior:'smooth',block:'start'});await load(user)}
+}
+
+async function load(user){
+  const {F}=DPO.fb;
+  $('#hlist').innerHTML='<div class="empty">Chargement…</div>';
+  try{
+    const q=(col)=>F.getDocs(F.query(F.collection(DPO.db,col),F.where('uid','==',user.uid)));
+    const [d,o,t]=await Promise.all([q('deposits'),q('orders').catch(()=>null),q('transactions').catch(()=>null)]);
+    items=[];
+    d.forEach(x=>{const v=x.data();items.push({kind:'dep',id:x.id,ts:ts(v),title:'Dépôt '+(v.method||''),sub:fmtDate(v.createdAt),amount:v.amount,
+      status:TXT[v.status]||v.status,tag:TAG[v.status]||'t-wait',ref:v.reference||'',method:v.method||'',country:v.country||'',payer:v.payer||'',raw:v.status})});
+    if(o)o.forEach(x=>{const v=x.data();const st=ORD[v.status]||v.status||'En cours';items.push({kind:'num',id:x.id,ts:ts(v),title:(v.service||'Numéro')+(v.country?' · '+v.country:''),sub:fmtDate(v.createdAt),amount:v.price,status:st,tag:OTAG[st]||'t-wait',number:v.number||'',ref:v.reference||''})});
+    if(t)t.forEach(x=>{const v=x.data();const cr=Number(v.amount)>0;items.push({kind:'mov',id:x.id,ts:ts(v),title:cr?'Crédit':'Débit',sub:(v.note||'')+(v.note?' · ':'')+fmtDate(v.createdAt),amount:v.amount,status:'Solde : '+DPO.fmt(v.balanceAfter),tag:cr?'t-ok':'t-no',ref:''})});
+    items.sort((a,b)=>b.ts-a.ts);
+    loaded=true;render();
+  }catch(e){
+    $('#hlist').innerHTML='';DPO.error('Historique indisponible','Réessaie dans un instant.');
+  }
+}
+
+const ICON={dep:'<path d="M12 5v14M5 12l7 7 7-7"/>',num:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',mov:'<path d="M4 12h16M12 4v16"/>'};
+function render(){
+  const list=$('#hlist');list.replaceChildren();
+  const shown=items.filter(i=>filter==='all'||(filter==='dep'&&i.kind==='dep')||(filter==='num'&&i.kind==='num')||(filter==='mov'&&i.kind==='mov'));
+  $('#hempty').hidden=shown.length>0;
+  shown.forEach(i=>{
+    const b=document.createElement('button');b.type='button';b.className='hrow';
+    const amt=i.amount!=null?DPO.fmt(Math.abs(Number(i.amount)||0)):'—';
+    b.innerHTML='<span class="hi"><svg class="ic" viewBox="0 0 24 24">'+ICON[i.kind]+'</svg></span>'+
+      '<span class="ht"><b></b><span></span><br><span class="tag '+i.tag+'"></span></span>'+
+      '<span class="hv"><b></b></span>';
+    b.querySelector('.ht b').textContent=i.title;
+    b.querySelector('.ht > span').textContent=i.sub;
+    b.querySelector('.tag').textContent=i.status;
+    b.querySelector('.hv b').textContent=(i.kind==='mov'&&Number(i.amount)<0?'− ':i.kind==='mov'?'+ ':'')+amt;
+    b.onclick=()=>detail(i);
+    list.appendChild(b);
+  });
+}
+
+function detail(i){
+  const d=$('#hdetail');d.hidden=false;
+  const rows=[['Type',i.kind==='dep'?'Dépôt':i.kind==='num'?'Numéro acheté':'Mouvement'],['Statut',i.status]];
+  if(i.kind==='dep'){rows.push(['Montant',DPO.fmt(i.amount)],['Moyen',i.method],['Pays',i.country||'—'],['Numéro payeur',i.payer||'—'],['ID de transaction',i.ref||'—'])}
+  if(i.kind==='num'){rows.push(['Montant',DPO.fmt(i.amount)],['Numéro',i.number||'—'])}
+  if(i.kind==='mov'){rows.push(['Montant',(Number(i.amount)>0?'+ ':'− ')+DPO.fmt(Math.abs(Number(i.amount)||0))])}
+  rows.push(['Date',i.sub||'—'],['Référence',i.id]);
+  d.innerHTML='<h2 style="margin-bottom:6px">Détail</h2>'+rows.map(([k,v])=>'<div class="kv"><span></span><b></b></div>').join('');
+  d.querySelectorAll('.kv').forEach((el,n)=>{el.querySelector('span').textContent=rows[n][0];el.querySelector('b').textContent=rows[n][1]});
+  d.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+})();
 </script>
 </body>
 </html>
