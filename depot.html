@@ -15,21 +15,25 @@
 .step-n{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .step-n i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 12px Sora,sans-serif;font-style:normal;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo));box-shadow:0 0 12px rgba(124,58,237,.55)}
 .methods{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.meth{display:grid;justify-items:center;gap:8px;padding:16px 10px;border:1px solid var(--line);border-radius:24px;background:rgba(5,3,15,.55);color:var(--text);font:600 14px Manrope,sans-serif;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
-.meth img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(124,58,237,.4))}
+.meth{position:relative;display:grid;justify-items:center;gap:8px;padding:16px 10px;border:1px solid var(--line);border-radius:24px;background:rgba(5,3,15,.55);color:var(--text);font:600 14px Manrope,sans-serif;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+.meth .lg{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(124,58,237,.4))}
+.meth .lt{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:800 22px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo))}
 .meth[aria-pressed=true]{border-color:var(--lav);background:linear-gradient(160deg,rgba(124,58,237,.35),rgba(79,70,229,.2));box-shadow:0 0 0 1px var(--lav),0 0 26px rgba(124,58,237,.45)}
+.meth:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.6)}
+.meth small{font-size:11.5px;color:var(--muted);font-weight:500}
 .pref{position:absolute;left:6px;top:50%;margin-top:-18px;height:36px;display:flex;align-items:center;padding:0 12px;border-radius:999px;background:rgba(124,58,237,.22);color:var(--lav);font:700 14px Manrope,sans-serif}
-.pref-in{padding-left:52px!important}
+.pref-in{padding-left:auto}
 .pay-amt{text-align:center;margin:4px 0 14px}
 .pay-amt span{display:block;color:var(--muted);font-size:14px}
 .recv{border:1px solid rgba(110,231,183,.45);border-radius:22px;padding:18px;background:rgba(110,231,183,.06);text-align:center}
-.recv .who{font:800 15px Sora,sans-serif;color:var(--text);letter-spacing:.04em}
+.recv .who{font:800 15px Sora,sans-serif;letter-spacing:.04em}
 .recv .num{display:block;font:800 24px Sora,sans-serif;letter-spacing:.03em;margin:8px 0 14px;font-variant-numeric:tabular-nums;color:#fff;user-select:all}
 .sec-ok{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:18px;font-size:13.5px;line-height:1.45;color:var(--ok);background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.35)}
 .sec-ok .ic{width:20px;height:20px;color:var(--ok);margin-top:1px}
 .copy-ok{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 26px rgba(16,185,129,.45)}
 .done{text-align:center;padding:10px 0}
 .done .ic{width:46px;height:46px;color:var(--ok)}
+select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23d9a9ff' stroke-width='2'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 18px center}
 </style>
 </head>
 <body data-page="depot">
@@ -52,35 +56,43 @@
     </section>
 
     <section class="card">
-      <div class="step-n"><i>2</i><h2>Le moyen de paiement</h2></div>
-      <div class="methods">
-        <button type="button" class="meth" data-m="Wave" aria-pressed="false"><img src="icons/payment/wave.png" alt="">Wave</button>
-        <button type="button" class="meth" data-m="Orange Money" aria-pressed="false"><img src="icons/payment/orange-money.png" alt="">Orange Money</button>
+      <div class="step-n"><i>2</i><h2>Ton pays</h2></div>
+      <div class="in">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+        <select id="country" aria-label="Pays"></select>
       </div>
     </section>
 
     <section class="card">
-      <div class="step-n"><i>3</i><h2>Ton numéro de paiement</h2></div>
+      <div class="step-n"><i>3</i><h2>Le moyen de paiement</h2></div>
+      <div class="methods">
+        <button type="button" class="meth" data-m="Wave" aria-pressed="false"><span class="lg-wrap"></span>Wave<small></small></button>
+        <button type="button" class="meth" data-m="Orange Money" aria-pressed="false"><span class="lg-wrap"></span>Orange Money<small></small></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="step-n"><i>4</i><h2>Ton numéro de paiement</h2></div>
       <div class="in" style="position:relative">
         <svg class="ic" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
-        <input id="payer" class="pref-in" type="tel" inputmode="tel" placeholder="Indicatif + numéro" autocomplete="tel">
-        <span class="pref">+</span>
+        <input id="payer" class="pref-in" type="tel" inputmode="tel" placeholder="Ton numéro" autocomplete="tel" style="padding-left:110px">
+        <span class="pref" id="dial">+</span>
       </div>
-      <p class="sub" style="font-size:13px;margin:10px 6px 0">Tape l'indicatif du pays puis ton numéro, par exemple 221 7x xxx xx xx. Envoie l'argent depuis ce numéro.</p>
+      <p class="sub" style="font-size:13px;margin:10px 6px 0">Envoie l'argent depuis ce numéro.</p>
     </section>
 
     <button class="btn" id="confirm" type="button">Confirmer</button>
   </div>
 
   <section class="card glow" id="s-pay" hidden>
-    <div class="step-n"><i>4</i><h2 id="pay-title">Paiement</h2></div>
+    <div class="step-n"><i>5</i><h2 id="pay-title">Paiement</h2></div>
     <div class="pay-amt">
       <span>Montant à envoyer</span>
       <b class="big" id="pay-amt">0</b>
     </div>
     <div class="recv">
       <span class="sub" style="font-size:13px">Envoie au compte</span>
-      <span class="who">DEV PAPINO</span>
+      <div class="who">DEV PAPINO</div>
       <b class="num" id="recv">—</b>
       <button class="btn copy-ok" id="copy" type="button" style="height:46px;font-size:15px;width:100%">Copier le numéro</button>
     </div>
@@ -109,15 +121,43 @@
 <script>
 const $=s=>document.querySelector(s);
 
-/* Comptes de réception (ne pas changer le nom) */
+/* Pays où les moyens sont disponibles. wave / om = true si le moyen existe dans ce pays.
+   Vérifie cette liste avant publication. */
+const COUNTRIES=[
+  {code:'SN',name:'Sénégal',dial:'221',wave:true,om:true},
+  {code:'CI',name:'Côte d’Ivoire',dial:'225',wave:true,om:true},
+  {code:'ML',name:'Mali',dial:'223',wave:true,om:true},
+  {code:'BF',name:'Burkina Faso',dial:'226',wave:true,om:true},
+  {code:'GN',name:'Guinée',dial:'224',wave:false,om:true},
+  {code:'CM',name:'Cameroun',dial:'237',wave:false,om:true},
+  {code:'NE',name:'Niger',dial:'227',wave:false,om:true},
+  {code:'MG',name:'Madagascar',dial:'261',wave:false,om:true},
+  {code:'CD',name:'RD Congo',dial:'243',wave:false,om:true},
+  {code:'UG',name:'Ouganda',dial:'256',wave:true,om:false}
+];
+/* Numéros de réception. Ajoute une ligne quand tu as le numéro d'un pays. */
 const RECEIVE={
-  'Wave':{num:'+221 755545742',raw:'+221755545742'},
-  'Orange Money':{num:'+221 711192303',raw:'+221711192303'}
+  'Wave':{SN:'+221 755545742'},
+  'Orange Money':{SN:'+221 711192303'}
 };
 const AMOUNTS=[500,1000,2000,5000,10000];
 
-let amount=0,method=null;
-const A=$('#amounts'),inp=$('#amt'),pay=$('#payer');
+/* logos : essaie plusieurs emplacements, sinon affiche la lettre */
+const LOGO={'Wave':['icons/payment/wave','icons/wave','icons/Wave'],'Orange Money':['icons/payment/orange-money','icons/orange-money','icons/Orange Money','icons/orange']};
+const EXT=['.png','.webp','.jpg','.jpeg','.svg'];
+function logoFor(btn,m){
+  const wrap=btn.querySelector('.lg-wrap');
+  const list=[];LOGO[m].forEach(p=>EXT.forEach(e=>list.push(p+e)));
+  const img=document.createElement('img');img.className='lg';img.alt='';
+  let i=0;
+  const letter=()=>{const d=document.createElement('span');d.className='lt';d.textContent=m[0];wrap.replaceWith(d)};
+  img.onerror=()=>{if(i>=list.length){img.remove();letter();return}img.src=list[i++]};
+  wrap.replaceChildren(img);img.src=list[i++];
+}
+
+let amount=0,method=null,country=null;
+const A=$('#amounts'),inp=$('#amt'),sel=$('#country'),pay=$('#payer'),dialEl=$('#dial');
+const mBtn=m=>document.querySelector('.meth[data-m="'+m+'"]');
 
 AMOUNTS.forEach(v=>{
   const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');
@@ -127,11 +167,30 @@ AMOUNTS.forEach(v=>{
 });
 inp.oninput=()=>{amount=Number(inp.value)||0;A.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'))};
 
-document.querySelectorAll('.meth').forEach(b=>b.onclick=()=>{
-  method=b.dataset.m;
-  document.querySelectorAll('.meth').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  DPO.tap();
+COUNTRIES.forEach(c=>{const o=document.createElement('option');o.value=c.code;o.textContent=c.name+' (+'+c.dial+')';sel.appendChild(o)});
+const first=document.createElement('option');first.value='';first.textContent='Choisis ton pays';sel.prepend(first);sel.value='';
+
+function refreshMethods(){
+  const c=COUNTRIES.find(x=>x.code===country);
+  ['Wave','Orange Money'].forEach(m=>{
+    const b=mBtn(m),ok=c&&(m==='Wave'?c.wave:c.om),small=b.querySelector('small');
+    b.disabled=!ok;
+    small.textContent=!c?'Choisis d’abord ton pays':ok?'':'Non disponible ici';
+    if(!ok&&method===m){method=null;b.setAttribute('aria-pressed','false')}
+  });
+  dialEl.textContent=c?'+'+c.dial:'+';
+}
+sel.onchange=()=>{country=sel.value||null;refreshMethods();DPO.tap()};
+
+document.querySelectorAll('.meth').forEach(b=>{
+  logoFor(b,b.dataset.m);
+  b.onclick=()=>{
+    method=b.dataset.m;
+    document.querySelectorAll('.meth').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    DPO.tap();
+  };
 });
+refreshMethods();
 
 function showStep(id){
   ['#s-form','#s-pay','#s-done'].forEach(s=>$(s).hidden=s!==id);
@@ -140,19 +199,25 @@ function showStep(id){
 
 $('#confirm').onclick=()=>{
   if(amount<1)return DPO.error('Montant manquant','Choisis ou écris le montant à déposer.');
+  if(!country)return DPO.error('Pays manquant','Choisis ton pays.');
   if(!method)return DPO.error('Moyen de paiement','Choisis Wave ou Orange Money.');
+  const c=COUNTRIES.find(x=>x.code===country);
   const digits=pay.value.replace(/\D/g,'');
-  if(digits.length<8)return DPO.error('Numéro incomplet','Entre l\u2019indicatif et ton numéro.');
+  if(digits.length<6)return DPO.error('Numéro incomplet','Entre ton numéro de paiement.');
+  const recv=(RECEIVE[method]||{})[country];
   $('#pay-title').textContent='Paiement '+method;
   $('#pay-amt').textContent=DPO.fmt(amount);
-  $('#recv').textContent=RECEIVE[method].num;
+  $('#recv').textContent=recv||'Bientôt disponible';
+  $('#copy').disabled=!recv;
+  $('#paid').disabled=!recv;
   showStep('#s-pay');
 };
 
 $('#back').onclick=()=>showStep('#s-form');
 
 $('#copy').onclick=async()=>{
-  const t=RECEIVE[method].raw;
+  const c=COUNTRIES.find(x=>x.code===country),t=((RECEIVE[method]||{})[country]||'').replace(/\s/g,'');
+  if(!t)return;
   try{await navigator.clipboard.writeText(t);DPO.success('Numéro copié',t,{duration:1800})}
   catch{DPO.info('Copie impossible','Note le numéro à la main : '+t)}
 };
@@ -162,10 +227,11 @@ $('#paid').onclick=async()=>{
   if(!DPO.user)return DPO.error('Chargement','Réessaie dans un instant.');
   b.disabled=true;
   try{
-    const {F}=DPO.fb,u=DPO.user;
+    const {F}=DPO.fb,u=DPO.user,c=COUNTRIES.find(x=>x.code===country);
     const doc=await F.addDoc(F.collection(DPO.db,'deposits'),{
       uid:u.uid,amount,method,status:'pending',
-      payer:'+'+pay.value.replace(/\D/g,'').slice(0,20),
+      country:c.code,
+      payer:'+'+c.dial+pay.value.replace(/\D/g,'').slice(0,15),
       createdAt:F.serverTimestamp()
     });
     try{await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await u.getIdToken()},body:JSON.stringify({depositId:doc.id})})}catch{}
