@@ -401,8 +401,11 @@ function openBuy(n,pr,c){
 let buyCtx=null;
 function setState(paid){
   const st=$('#b-state'),btn=$('#b-wa');
-  st.textContent=paid?'Payé':'Pas payé';
-  st.className=paid?'st-ok':'st-no';
+  const bal=DPO.profile?Number(DPO.profile.balance)||0:null;
+  const price=buyCtx&&buyCtx.pr?buyCtx.pr.now:0;
+  if(paid){st.textContent='Payé';st.className='st-ok';st.hidden=false}
+  else if(bal!==null&&price&&bal<price){st.textContent='Solde insuffisant';st.className='st-no';st.hidden=false}
+  else{st.textContent='';st.className='';st.hidden=true}
   btn.textContent=paid?'Envoyer sur WhatsApp':'Payer';
   btn.onclick=paid?()=>sendWA():()=>pay();
 }
