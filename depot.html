@@ -39,13 +39,20 @@
 .acct .nm b{color:var(--text)}
 .nmrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
 .acct-name{font:800 17px Sora,sans-serif;letter-spacing:.04em;color:var(--text)}
-.mlogo{display:block;width:64px;height:64px;object-fit:contain;margin:0 auto 10px;filter:drop-shadow(0 0 12px rgba(124,58,237,.5))}
+.mlogo-wrap{display:grid;place-items:center;margin:0 auto 14px;width:70px;height:70px}
+.mlogo-wrap img{width:70px;height:70px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(124,58,237,.5))}
+.mlogo-wrap .mlt{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font:800 26px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,var(--violet),var(--indigo));box-shadow:0 0 18px rgba(124,58,237,.5)}
+.arow{display:grid;grid-template-columns:70px 1fr auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(110,231,183,.18)}
+.arow:last-of-type{border-bottom:0}
+.alb{font:600 13px Manrope,sans-serif;color:var(--muted)}
+.aval{font:800 16px Sora,sans-serif;letter-spacing:.03em;color:#fff;text-align:left;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all}
+.mini{height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(110,231,183,.5);background:rgba(110,231,183,.1);color:var(--ok);font:700 12px Manrope,sans-serif;cursor:pointer;transition:background .2s}
+.mini:active{transform:scale(.96)}
+.mini.done{background:rgba(110,231,183,.28)}
 .trust{list-style:none;margin-top:14px;display:grid;gap:8px;padding:0}
 .trust li{position:relative;padding-left:26px;font-size:13.5px;line-height:1.45;color:var(--ok)}
 .trust li::before{content:"✓";position:absolute;left:0;top:0;font-weight:800;color:var(--ok)}
 .trust li b{color:var(--text)}
-.copied{font:700 13px Manrope,sans-serif;color:var(--ok)}
-.copy-ok{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 26px rgba(16,185,129,.45);height:44px;font-size:14.5px;width:100%;margin-top:12px}
 .done{text-align:center;padding:8px 0}
 .done .ic{width:50px;height:50px;color:var(--ok)}
 .refbox{margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(5,3,15,.5);border:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.5}
@@ -126,12 +133,9 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
     <div class="step-n"><h2>Envoie ton paiement</h2></div>
     <div class="sum"><div><span>Montant</span><b id="s-amt">—</b></div><div><span>Pays</span><b id="s-ctry">—</b></div><div><span>Moyen</span><b id="s-meth">—</b></div></div>
     <div class="acct">
-      <img id="m-logo" class="mlogo" alt="" hidden>
-      <div class="nmrow"><span class="nm">Nom</span></div>
-      <div class="nmrow"><b class="acct-name">DEV PAPINO</b><span class="copied" id="copied" hidden>(copié)</span></div>
-      <div class="nmrow" style="margin-top:8px"><span class="nm">Numéro</span></div>
-      <span class="num" id="recv">—</span>
-      <button class="btn copy-ok" id="copy" type="button">Copier le numéro</button>
+      <div class="mlogo-wrap" id="m-logo"></div>
+      <div class="arow"><span class="alb">Nom</span><b class="aval" id="a-name">DEV PAPINO</b><button class="mini" type="button" data-copy="DEV PAPINO">Copier</button></div>
+      <div class="arow"><span class="alb">Numéro</span><b class="aval" id="recv">—</b><button class="mini" type="button" id="copy-num">Copier</button></div>
     </div>
     <ul class="trust">
       <li>Envoie uniquement au nom <b>DEV PAPINO</b> et au numéro affiché ici.</li>
@@ -281,10 +285,12 @@ function show(n){
   if(n===5){
     const c=cur(),r=recvOf();
     $('#recv').textContent=r?fmtNum(r):'—';
-    const ml=$('#m-logo');const src=method==='Wave'?'icons/payment/wave.png':'icons/payment/orange-money.png';
-    ml.onerror=()=>{ml.hidden=true};ml.onload=()=>{ml.hidden=false};ml.src=src;
-    $('#copied').hidden=true;
-    $('#copy').disabled=!r;
+    const box=$('#m-logo');box.replaceChildren();
+    const lt=document.createElement('span');lt.className='mlt';lt.textContent=(method||'W')[0];
+    const im=document.createElement('img');im.alt=method||'';
+    im.onerror=()=>im.replaceWith(lt.cloneNode(true));
+    im.src=method==='Wave'?'icons/payment/wave.png':'icons/payment/orange-money.png';
+    box.appendChild(im);
     $('#s-amt').textContent=DPO.fmt(amount);$('#s-ctry').textContent=c?c.name:'—';$('#s-meth').textContent=method||'—';
   }
   $('#next').disabled=n===5&&!recvOf();
@@ -309,12 +315,14 @@ $('#next').onclick=async()=>{
 };
 $('#prev').onclick=()=>show(Math.max(1,step-1));
 
-$('#copy').onclick=async()=>{
-  const t=recvOf().replace(/\s/g,'');
+function copyTo(btn,text){
+  const t=String(text).replace(/\s/g,'');
   if(!t)return;
-  try{await navigator.clipboard.writeText(t)}catch{}
-  $('#copied').hidden=false;clearTimeout(window._cpT);window._cpT=setTimeout(()=>$('#copied').hidden=true,2500);
-};
+  const done=()=>{const old=btn.textContent;btn.textContent='Copié';btn.classList.add('done');setTimeout(()=>{btn.textContent=old;btn.classList.remove('done')},1600)};
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(done,()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove();done()});
+}
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyTo(b,b.dataset.copy));
+$('#copy-num').onclick=()=>copyTo($('#copy-num'),recvOf());
 
 async function send(){
   if(!DPO.user)return DPO.error('Chargement','Réessaie dans un instant.');
