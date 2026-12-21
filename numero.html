@@ -501,7 +501,8 @@ async function pay(){
     x.orderId=j.orderId;
     setState(true);btn.disabled=false;
     DPO.success('Paiement réussi','Ton solde a été débité. Tu vas être redirigé vers WhatsApp.',{duration:2200});
-    setTimeout(()=>sendWA(),1200);
+    /* redirection directe (un window.open après un délai serait bloqué par le navigateur) */
+    setTimeout(()=>{location.href='https://wa.me/'+BUY_WA+'?text='+encodeURIComponent(waText(x.orderId))},1500);
   }catch(e){
     btn.disabled=false;setState(false);
     DPO.error('Connexion impossible','Vérifie ta connexion puis réessaie.');
