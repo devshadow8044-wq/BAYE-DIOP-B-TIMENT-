@@ -37,6 +37,9 @@
 .acct .num{display:block;font:800 23px Sora,sans-serif;letter-spacing:.03em;margin:6px 0 4px;font-variant-numeric:tabular-nums;color:#fff;user-select:all}
 .acct .nm{font-size:13.5px;color:var(--muted)}
 .acct .nm b{color:var(--text)}
+.nmrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
+.acct-name{font:800 17px Sora,sans-serif;letter-spacing:.04em;color:var(--text)}
+.copied{font:700 13px Manrope,sans-serif;color:var(--ok)}
 .copy-ok{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 26px rgba(16,185,129,.45);height:44px;font-size:14.5px;width:100%;margin-top:12px}
 .done{text-align:center;padding:8px 0}
 .done .ic{width:50px;height:50px;color:var(--ok)}
@@ -118,10 +121,7 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
     <div class="step-n"><h2>Envoie ton paiement</h2></div>
     <div class="sum"><div><span>Montant</span><b id="s-amt">—</b></div><div><span>Pays</span><b id="s-ctry">—</b></div><div><span>Moyen</span><b id="s-meth">—</b></div></div>
     <div class="acct">
-      <div class="mname" id="acct-m">WAVE</div>
-      <div class="nm">Nom du compte</div>
-      <div class="nm"><b>DEV PAPINO</b></div>
-      <div class="nm" style="margin-top:10px">Numéro à utiliser</div>
+      <div class="nmrow"><b class="acct-name">DEV PAPINO</b><span class="copied" id="copied" hidden>(copié)</span></div>
       <span class="num" id="recv">—</span>
       <button class="btn copy-ok" id="copy" type="button">Copier le numéro</button>
     </div>
@@ -199,6 +199,7 @@ const inp=$('#amt'),sel=$('#country'),pay=$('#payer'),dialEl=$('#dial');
 const mBtn=m=>document.querySelector('.meth[data-m="'+m+'"]');
 const cur=()=>COUNTRIES.find(x=>x.code===country);
 const recvOf=()=>{const m=RECEIVE[method]||{};return m.all||m[country]||''};
+const fmtNum=v=>{const d=String(v).replace(/\s/g,'');return d.slice(0,4)+' '+d.slice(4).replace(/(\d{3})(?=\d)/g,'$1 ')};
 
 AMOUNTS.forEach(v=>{
   const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');
@@ -256,8 +257,8 @@ function show(n){
   $('#next').textContent=n===5?'J’ai payé':n===LAST?'Envoyer ma demande':'Continuer';
   if(n===5){
     const c=cur(),r=recvOf();
-    $('#acct-m').textContent=(method||'').toUpperCase();
-    $('#recv').textContent=r||'Numéro bientôt disponible';
+    $('#recv').textContent=r?fmtNum(r):'—';
+    $('#copied').hidden=true;
     $('#copy').disabled=!r;
     $('#s-amt').textContent=DPO.fmt(amount);$('#s-ctry').textContent=c?c.name:'—';$('#s-meth').textContent=method||'—';
   }
@@ -286,8 +287,8 @@ $('#prev').onclick=()=>show(Math.max(1,step-1));
 $('#copy').onclick=async()=>{
   const t=recvOf().replace(/\s/g,'');
   if(!t)return;
-  try{await navigator.clipboard.writeText(t);DPO.success('Numéro copié',t,{duration:1800})}
-  catch{DPO.info('Copie indisponible','Note le numéro : '+t)}
+  try{await navigator.clipboard.writeText(t)}catch{}
+  $('#copied').hidden=false;clearTimeout(window._cpT);window._cpT=setTimeout(()=>$('#copied').hidden=true,2500);
 };
 
 async function send(){
