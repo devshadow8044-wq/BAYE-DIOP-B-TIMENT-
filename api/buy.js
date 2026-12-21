@@ -21,8 +21,8 @@ module.exports = async (req, res) => {
     const service = String(b.service || '').toLowerCase();
     const country = String(b.country || '').toUpperCase();
     const number = String(b.number || '').replace(/[^\d+]/g, '').slice(0, 20);
-    const price = (PRICES[service] || {})[country];
-    if (!price || !/^\+\d{6,15}$/.test(number)) return res.status(400).json({ ok: false, error: 'invalid' });
+    if (!/^\+\d{6,15}$/.test(number)) return res.status(400).json({ ok: false, error: 'invalid' });
+    let price = 0;
 
     const uref = db.collection('users').doc(uid);
     const orderRef = db.collection('orders').doc();
@@ -31,6 +31,8 @@ module.exports = async (req, res) => {
       const nq = db.collection('numbers').where('number', '==', number).where('status', '==', 'available').limit(1);
       const ns = await tx.get(nq);
       if (ns.empty) throw Object.assign(new Error('sold'), { code: 'sold' });
+      price = Number(ns.docs[0].data().now) || 0;
+      if (!price) throw Object.assign(new Error('noprice'), { code: 'noprice' });
       const u = await tx.get(uref);
       if (!u.exists) throw Object.assign(new Error('user'), { code: 'user' });
       const d = u.data();
@@ -65,6 +67,7 @@ module.exports = async (req, res) => {
     if (e.code === 'funds') return res.status(402).json({ ok: false, error: 'funds', balance: e.balance });
     if (e.code === 'blocked') return res.status(403).json({ ok: false, error: 'blocked' });
     if (e.code === 'sold') return res.status(409).json({ ok: false, error: 'sold' });
+    if (e.code === 'noprice') return res.status(400).json({ ok: false, error: 'noprice' });
     if (e.code === 'user') return res.status(404).json({ ok: false, error: 'user' });
     console.error('buy', e && e.message);
     return res.status(500).json({ ok: false, error: 'server' });
