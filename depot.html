@@ -39,6 +39,11 @@
 .acct .nm b{color:var(--text)}
 .nmrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
 .acct-name{font:800 17px Sora,sans-serif;letter-spacing:.04em;color:var(--text)}
+.mlogo{display:block;width:64px;height:64px;object-fit:contain;margin:0 auto 10px;filter:drop-shadow(0 0 12px rgba(124,58,237,.5))}
+.trust{list-style:none;margin-top:14px;display:grid;gap:8px;padding:0}
+.trust li{position:relative;padding-left:26px;font-size:13.5px;line-height:1.45;color:var(--ok)}
+.trust li::before{content:"✓";position:absolute;left:0;top:0;font-weight:800;color:var(--ok)}
+.trust li b{color:var(--text)}
 .copied{font:700 13px Manrope,sans-serif;color:var(--ok)}
 .copy-ok{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 0 26px rgba(16,185,129,.45);height:44px;font-size:14.5px;width:100%;margin-top:12px}
 .done{text-align:center;padding:8px 0}
@@ -121,11 +126,19 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
     <div class="step-n"><h2>Envoie ton paiement</h2></div>
     <div class="sum"><div><span>Montant</span><b id="s-amt">—</b></div><div><span>Pays</span><b id="s-ctry">—</b></div><div><span>Moyen</span><b id="s-meth">—</b></div></div>
     <div class="acct">
+      <img id="m-logo" class="mlogo" alt="" hidden>
+      <div class="nmrow"><span class="nm">Nom</span></div>
       <div class="nmrow"><b class="acct-name">DEV PAPINO</b><span class="copied" id="copied" hidden>(copié)</span></div>
+      <div class="nmrow" style="margin-top:8px"><span class="nm">Numéro</span></div>
       <span class="num" id="recv">—</span>
       <button class="btn copy-ok" id="copy" type="button">Copier le numéro</button>
     </div>
-    <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Envoie exactement le montant affiché, au nom <b>DEV PAPINO</b>. Une différence de montant retarde la validation.</span></div>
+    <ul class="trust">
+      <li>Envoie uniquement au nom <b>DEV PAPINO</b> et au numéro affiché ici.</li>
+      <li>Envoie exactement le montant indiqué. Une différence retarde la validation.</li>
+      <li>Ton solde est crédité seulement après vérification du paiement.</li>
+      <li>Ne paie jamais un numéro reçu par message ou par un autre contact.</li>
+    </ul>
   </section>
 
   <!-- 6 : référence du paiement -->
@@ -254,10 +267,7 @@ function autoGo(from,to){
   if(step!==from)return;
   setTimeout(()=>{if(step===from)show(to)},350);
 }
-$('#payer').addEventListener('input',()=>{
-  const d=$('#payer').value.replace(/\D/g,'');
-  if(d.length>=8&&step===4)autoGo(4,5);
-});
+
 
 function show(n){
   step=n;
@@ -266,10 +276,13 @@ function show(n){
   document.querySelectorAll('#prog span').forEach((s,i)=>s.classList.toggle('on',i<n));
   $('#prev').hidden=n===1;$('#nav').hidden=false;
   $('#next').textContent=n===5?'J’ai payé':n===LAST?'Envoyer ma demande':'Continuer';
-  $('#next').hidden=n<5;
+  $('#next').hidden=n<4;
+  $('#next').textContent=n===4?'Suivant':n===5?'J’ai payé':n===LAST?'Envoyer ma demande':'Continuer';
   if(n===5){
     const c=cur(),r=recvOf();
     $('#recv').textContent=r?fmtNum(r):'—';
+    const ml=$('#m-logo');const src=method==='Wave'?'icons/payment/wave.png':'icons/payment/orange-money.png';
+    ml.onerror=()=>{ml.hidden=true};ml.onload=()=>{ml.hidden=false};ml.src=src;
     $('#copied').hidden=true;
     $('#copy').disabled=!r;
     $('#s-amt').textContent=DPO.fmt(amount);$('#s-ctry').textContent=c?c.name:'—';$('#s-meth').textContent=method||'—';
