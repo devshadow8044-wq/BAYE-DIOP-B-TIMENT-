@@ -285,12 +285,10 @@ function show(n){
   if(n===5){
     const c=cur(),r=recvOf();
     $('#recv').textContent=r?fmtNum(r):'—';
-    const box=$('#m-logo');box.replaceChildren();
-    const lt=document.createElement('span');lt.className='mlt';lt.textContent=(method||'W')[0];
-    const im=document.createElement('img');im.alt=method||'';
-    im.onerror=()=>im.replaceWith(lt.cloneNode(true));
-    im.src=method==='Wave'?'icons/payment/wave.png':'icons/payment/orange-money.png';
-    box.appendChild(im);
+    const box=$('#m-logo');
+    box.innerHTML=method==='Wave'
+      ?'<svg viewBox="0 0 120 120" width="70" height="70" aria-label="Wave"><rect width="120" height="120" rx="26" fill="#1DC8FF"/><text x="60" y="72" text-anchor="middle" font-family="Sora,Arial,sans-serif" font-weight="800" font-size="30" fill="#fff">wave</text></svg>'
+      :'<svg viewBox="0 0 120 120" width="70" height="70" aria-label="Orange Money"><rect width="120" height="120" rx="26" fill="#fff"/><path d="M30 80 L70 40 M52 36 L72 36 L72 56" stroke="#000" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M90 40 L50 80 M68 84 L48 84 L48 64" stroke="#FF6600" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     $('#s-amt').textContent=DPO.fmt(amount);$('#s-ctry').textContent=c?c.name:'—';$('#s-meth').textContent=method||'—';
   }
   $('#next').disabled=n===5&&!recvOf();
