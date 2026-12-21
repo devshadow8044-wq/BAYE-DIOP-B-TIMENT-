@@ -82,13 +82,14 @@ const KB = { keyboard: [
   [{ text: '👥 Derniers' }, { text: '🛒 Commandes' }],
   [{ text: '💲 Prix' }, { text: '➕ Numéro' }],
   [{ text: '🛠 Services' }, { text: '🗂 Numéros' }],
-  [{ text: '🏆 Top soldes' }, { text: '📢 Annonce' }],
+  [{ text: '🏆 Top soldes' }, { text: '💰 Solde' }],
+  [{ text: '📢 Annonce' }],
   [{ text: '📖 Aide' }],
 ], resize_keyboard: true, is_persistent: true };
 const TEXT_MAP = {
   '📊 Stats': 'stats', '💳 Dépôts': 'depots', '👥 Derniers': 'derniers', '🛒 Commandes': 'commandes',
   '🛠 Services': 'services', '🏆 Top soldes': 'top', '📖 Aide': 'aide',
-  '➕ Numéro': 'numero_aide', '🗂 Numéros': 'numeros',
+  '➕ Numéro': 'numero_aide', '🗂 Numéros': 'numeros', '💰 Solde': 'solde_aide',
   '💲 Prix': 'prix_aide', '📢 Annonce': 'annonce_aide',
 };
 const MENU = { reply_markup: { inline_keyboard: [
@@ -164,6 +165,14 @@ const CMD = {
   async numero_aide({ db, chat }) {
     await stRef(db, chat).set({ step: 'svc' });
     await send(chat, '➕ <b>Ajouter des numéros</b>\n\n1️⃣ Choisis le service :', { reply_markup: grid(SVCS.map(([k, l]) => ({ text: l, callback_data: 'ad:s:' + k }))) });
+  },
+  async solde_aide({ db, chat }) {
+    await stRef(db, chat).set({ step: 'solde' });
+    await send(chat, '💰 <b>Solde d’un client</b>\n\nEnvoie son pseudo ou son e-mail.', { reply_markup: KB });
+  },
+  async solde({ db, a, chat }) {
+    const u = await findUser(db, a[0]); need(u, 'Client introuvable.');
+    await send(chat, '💰 <b>' + esc(u.data.username) + '</b>\n' + money(u.data.balance), { reply_markup: KB });
   },
   async annuler({ db, chat }) { await stRef(db, chat).delete().catch(() => {}); await send(chat, '↩️ Annulé.', { reply_markup: KB }); },
   async numero_aide_ancien({ chat }) {
@@ -382,6 +391,12 @@ module.exports = async (req, res) => {
     else if (m && m.text) {
       const tx = m.text.trim();
       const stDoc = await stRef(db, chat).get();
+      if (stDoc.exists && stDoc.data().step === 'solde' && !tx.startsWith('/')) {
+        await stRef(db, chat).delete();
+        const u = await findUser(db, tx); 
+        await send(chat, u ? '💰 <b>' + esc(u.data.username) + '</b>\n' + money(u.data.balance) : '❌ Client introuvable.', { reply_markup: KB });
+        return res.status(200).send('ok');
+      }
       if (stDoc.exists && stDoc.data().step === 'numbers' && !tx.startsWith('/')) {
         const st = stDoc.data();
         await stRef(db, chat).delete();
