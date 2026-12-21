@@ -300,7 +300,7 @@ SERVICES.forEach(s=>{
   const total=Object.values(LIVE[s.id]||{}).reduce((n,l)=>n+l.length,0);
   b.dataset.svc=s.id;
   const cnt=b.querySelector('.txt span');
-  if(total){cnt.className='live';cnt.textContent=total+' numéro'+(total>1?'s':'')+' disponible'+(total>1?'s':'')}
+  if(total){cnt.className='live';cnt.textContent=total+' online'}
   else cnt.textContent='Aucun numéro pour le moment';
   const im=b.querySelector('img');
   loadLogo(im,s,()=>{const d=document.createElement('div');d.className='av';d.textContent=s.name[0];im.replaceWith(d)});
@@ -388,7 +388,7 @@ function refreshLive(){
   Object.keys(svcEls).forEach(id=>{
     const b=svcEls[id],cnt=b.querySelector('.txt span');
     const total=Object.values(LIVE[id]||{}).reduce((n,l)=>n+l.length,0);
-    if(total){cnt.className='live';cnt.textContent=total+' numéro'+(total>1?'s':'')+' disponible'+(total>1?'s':'')}
+    if(total){cnt.className='live';cnt.textContent=total+' online'}
     else{cnt.className='';cnt.textContent='Aucun numéro pour le moment'}
   });
   if(lastPick&&!$('#v-detail').hidden)pickCountry(lastPick);
@@ -405,6 +405,22 @@ function startLive(){
   },err=>{console.error('numbers',err);if(window.DPO)DPO.error('Numéros indisponibles','Le site ne peut pas lire les numéros. Vérifie que firestore.rules est publié.')});
 }
 startLive();
+
+/* quand un dépôt passe à « validé », le client le voit tout de suite */
+function startDepWatch(){
+  if(!window.DPO||!DPO.user||!DPO.db)return setTimeout(startDepWatch,300);
+  const {F}=DPO.fb;const seen=(()=>{try{return JSON.parse(localStorage.getItem('dpo_dep_seen')||'[]')}catch{return[]}})();
+  F.onSnapshot(F.query(F.collection(DPO.db,'deposits'),F.where('uid','==',DPO.user.uid)),snap=>{
+    snap.docChanges().forEach(ch=>{
+      const d=ch.doc.data();
+      if(ch.type==='modified'&&d.status==='approved'&&!seen.includes(ch.doc.id)){
+        seen.push(ch.doc.id);try{localStorage.setItem('dpo_dep_seen',JSON.stringify(seen.slice(-50)))}catch{}
+        DPO.success('Dépôt validé','Ton dépôt de '+DPO.fmt(d.amount)+' est validé. Ton solde est à jour.',{duration:3500});
+      }
+    });
+  },()=>{});
+}
+startDepWatch();
 
 function openBuy(n,pr,c){
   const svc=(current&&current.name)||'';
