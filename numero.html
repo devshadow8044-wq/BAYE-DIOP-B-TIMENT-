@@ -111,6 +111,9 @@
 .crow.out{opacity:.62}
 .crow.out:hover{border-color:var(--line);background:rgba(5,3,15,.55)}
 .bad{flex:none;font:700 11.5px Manrope,sans-serif;color:var(--err);border:1px solid rgba(255,123,156,.5);background:rgba(255,123,156,.1);border-radius:999px;padding:3px 10px}
+.crow.has{border-color:rgba(110,231,183,.55);box-shadow:0 0 18px rgba(110,231,183,.18)}
+.ondot{flex:none;display:inline-flex;align-items:center;gap:6px;font:800 11.5px Manrope,sans-serif;color:var(--ok)}
+.ondot::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok);animation:blink 1.2s infinite}
 /* compteur de numéros : clignote en vert */
 .live{display:inline-flex;align-items:center;gap:6px;margin-top:3px;font:700 12px Manrope,sans-serif;color:var(--ok)}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(110,231,183,.8);animation:blink 1.2s infinite}
@@ -347,6 +350,10 @@ function build(){
       b.onclick=()=>{if(window.DPO)DPO.info('Épuisé','Ce pays est épuisé sur le Serveur 2.')};
     }else{
       if(c.dial){const d=document.createElement('span');d.className='dial';d.textContent=c.dial;b.append(d)}
+      if(getNums(current&&current.id,c.code).length){
+        b.classList.add('has');
+        const od=document.createElement('span');od.className='ondot';od.textContent='online';b.append(od);
+      }
       b.insertAdjacentHTML('beforeend',chev);
       b.onclick=()=>pickCountry(c);
     }
@@ -391,6 +398,7 @@ function refreshLive(){
     if(total){cnt.className='live';cnt.textContent=total+' online'}
     else{cnt.className='';cnt.textContent='Aucun numéro pour le moment'}
   });
+  if(!$('#v-list').hidden&&current)build();
   if(lastPick&&!$('#v-detail').hidden)pickCountry(lastPick);
 }
 function startLive(){
