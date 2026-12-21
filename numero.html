@@ -139,6 +139,9 @@
 .bp-now{font:800 30px Sora,sans-serif;color:var(--ok);text-shadow:0 0 18px rgba(110,231,183,.35)}
 .bp-pct{font:800 13px Manrope,sans-serif;font-style:normal;color:#fff;background:linear-gradient(135deg,#ef4444,#f97316);border-radius:999px;padding:4px 11px;box-shadow:0 0 14px rgba(239,68,68,.5)}
 .bst{padding:13px 16px;border-radius:20px;border:1px solid rgba(110,231,183,.4);background:rgba(110,231,183,.06);margin-bottom:16px}
+.bbal{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-radius:20px;border:1px solid var(--line);background:rgba(5,3,15,.5);margin-bottom:16px}
+.bbal span{font-size:13px;color:var(--muted)}
+.bbal b{font:800 16px Sora,sans-serif;color:var(--text)}
 .bst p{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
 .pay-state{display:flex;justify-content:center;margin-bottom:12px}
 .pay-state span{font:800 13px Manrope,sans-serif;letter-spacing:.04em;padding:7px 16px;border-radius:999px}
@@ -220,7 +223,7 @@
       <div class="bp-old" id="b-old"></div>
       <div class="bp-row"><strong class="bp-now" id="b-now"></strong><em class="bp-pct" id="b-pct"></em></div>
     </div>
-    <div class="bst"><span class="live">Code SMS en cours</span><p>Le code apparaîtra ici dès qu’il est reçu. Garde cette page ouverte.</p></div>
+    <div class="bbal"><span>Ton solde</span><b id="b-bal">—</b></div>
     <div class="pay-state"><span id="b-state" class="st-no">Pas payé</span></div>
     <button class="btn" id="b-wa" type="button" style="width:100%">Payer</button>
     <button class="btn ghost" id="b-x" type="button" style="width:100%;margin-top:10px">Fermer</button>
@@ -445,6 +448,7 @@ function openBuy(n,pr,c){
     $('#b-pct').hidden=false;
   }else{$('#b-old').textContent='';$('#b-now').textContent='Prix à définir';$('#b-pct').hidden=true}
   buyCtx={n,pr,c,svc,sid:(current&&current.id)||'',orderId:null};
+  $('#b-bal').textContent=DPO.profile?DPO.fmt(DPO.profile.balance):'—';
   setState(false);
   $('#b-wa').onclick=()=>pay();
   $('#buyov').hidden=false;requestAnimationFrame(()=>$('#buyov').classList.add('on'));
@@ -490,13 +494,17 @@ async function pay(){
     const r=await fetch('/api/buy',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},
       body:JSON.stringify({service:x.sid,country:x.c.code,number:x.n})});
     const j=await r.json().catch(()=>({}));
-    if(r.status===402){
-      btn.disabled=false;setState(false);
-      return DPO.error('Solde insuffisant','Ton solde ne couvre pas ce numéro. Fais un dépôt, puis reviens payer.');
-    }
     if(!r.ok||!j.ok){
       btn.disabled=false;setState(false);
-      return DPO.error('Paiement refusé','Le paiement n’a pas pu aboutir. Réessaie dans un instant.');
+      const E={
+        404:['Paiement non disponible','Le service de paiement n’est pas en ligne. Vérifie que le dossier api est déployé sur Vercel.'],
+        402:['Solde insuffisant','Ton solde ne couvre pas ce numéro. Fais un dépôt, puis reviens payer.'],
+        409:['Numéro vendu','Ce numéro vient d’être vendu. Choisis-en un autre.'],
+        400:['Prix manquant','Ce numéro n’a pas de prix. Contacte le support.'],
+        401:['Connexion requise','Reconnecte-toi pour payer.'],
+        403:['Compte bloqué','Ton compte ne peut pas payer. Contacte le support.']
+      }[r.status]||['Paiement refusé','Le paiement n’a pas pu aboutir. Réessaie dans un instant.'];
+      return DPO.error(E[0],E[1]);
     }
     x.orderId=j.orderId;
     setState(true);btn.disabled=false;
