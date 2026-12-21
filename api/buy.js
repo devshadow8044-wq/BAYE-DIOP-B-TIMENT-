@@ -11,6 +11,7 @@ const PRICES = {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'method' });
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) return res.status(500).json({ ok: false, error: 'server', detail: 'FIREBASE_SERVICE_ACCOUNT absent sur Vercel' });
   try {
     const admin = init(), db = admin.firestore();
     const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -70,6 +71,6 @@ module.exports = async (req, res) => {
     if (e.code === 'noprice') return res.status(400).json({ ok: false, error: 'noprice' });
     if (e.code === 'user') return res.status(404).json({ ok: false, error: 'user' });
     console.error('buy', e && e.message);
-    return res.status(500).json({ ok: false, error: 'server' });
+    return res.status(500).json({ ok: false, error: 'server', detail: String((e && e.message) || 'erreur').slice(0, 140) });
   }
 };
