@@ -19,10 +19,15 @@ module.exports = async (req, res) => {
 
     const u = await db.collection('users').doc(dep.uid).get();
     const text = depositText(id, dep, u.exists ? u.data().username : null);
-    for (const a of admins()) {
-      await call('sendMessage', { chat_id: a, text, parse_mode: 'HTML', ...depositButtons(id) });
+    let dupLine = '';
+    if (dep.reference) {
+      const same = await db.collection('deposits').where('reference', '==', dep.reference).get();
+      if (same.size > 1) dupLine = '\n\n⚠️ <b>ID déjà utilisé ' + same.size + ' fois</b> : vérifie avant de valider.';
     }
-    await toGroup(text, depositButtons(id)).catch(e => console.error('groupe', e && e.message));
+    for (const a of admins()) {
+      await call('sendMessage', { chat_id: a, text: text + dupLine, parse_mode: 'HTML', ...depositButtons(id) });
+    }
+    await toGroup(text + dupLine, depositButtons(id)).catch(e => console.error('groupe', e && e.message));
     await ref.update({ notified: true });
     return res.status(200).json({ ok: true });
   } catch (e) {
