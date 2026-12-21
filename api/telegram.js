@@ -81,10 +81,11 @@ const KB = { keyboard: [
   [{ text: '➕ Ajouter' }, { text: '🗑 Supprimer' }],
   [{ text: '🗂 Numéros' }, { text: '💳 Dépôts' }],
   [{ text: '💰 Solde' }, { text: '📊 Stats' }],
+  [{ text: '👥 Clients' }],
 ], resize_keyboard: true, is_persistent: true };
 const TEXT_MAP = {
   '➕ Ajouter': 'numero_aide', '🗑 Supprimer': 'supp_aide', '🗂 Numéros': 'numeros',
-  '💳 Dépôts': 'depots', '💰 Solde': 'solde_aide', '📊 Stats': 'stats',
+  '💳 Dépôts': 'depots', '💰 Solde': 'solde_aide', '📊 Stats': 'stats', '👥 Clients': 'clients',
 };
 const MENU = { reply_markup: { inline_keyboard: [
   [{ text: '📊 Stats', callback_data: 'menu:stats' }, { text: '💳 Dépôts', callback_data: 'menu:depots' }],
@@ -172,6 +173,7 @@ const CMD = {
     const b = SVCS.map(([k, l]) => ({ text: l, callback_data: 'dl:s:' + k }));
     await send(chat, '🗑 <b>Supprimer un numéro</b>\nChoisis le service :', { reply_markup: grid(b) });
   },
+  async clients({ db, chat }) { await userList(db, chat, 0, null); },
   async annuler({ db, chat }) { await stRef(db, chat).delete().catch(() => {}); await send(chat, '↩️ Annulé.', { reply_markup: KB }); },
   async numero_aide_ancien({ chat }) {
     await send(chat, '➕ <b>Ajouter des numéros</b>\n\nÉcris :\n<code>/numero_ajouter tiktok NO +4794869778</code>\n\nTu peux en mettre plusieurs, un par ligne :\n<code>/numero_ajouter tiktok NO\n94869778\n94870530</code>\n\nPays : SN, NO, CI, GR… Sans le + , le préfixe du pays est ajouté tout seul.', { reply_markup: KB });
@@ -315,6 +317,47 @@ const CMD = {
   },
 };
 
+/* ───── clients : liste par pages, fiche, historique, crédit/débit, blocage ───── */
+async function userList(db, chat, page, msgId) {
+  const all = (await db.collection('users').orderBy('createdAt', 'desc').limit(200).get()).docs;
+  const total = (await db.collection('users').count().get()).data().count;
+  const per = 8, pages = Math.max(1, Math.ceil(all.length / per));
+  const p = Math.min(Math.max(0, page), pages - 1);
+  const rows = all.slice(p * per, p * per + per).map(d => [{ text: '👤 ' + (d.data().username || d.id), callback_data: 'us:v:' + d.id }]);
+  const nav = [];
+  if (p > 0) nav.push({ text: '⬅️', callback_data: 'us:p:' + (p - 1) });
+  if (p < pages - 1) nav.push({ text: '➡️', callback_data: 'us:p:' + (p + 1) });
+  if (nav.length) rows.push(nav);
+  const text = '👥 <b>Clients : ' + total + '</b>\nPage ' + (p + 1) + ' / ' + pages + '\n\nTouche un client pour voir sa fiche.';
+  if (msgId) return call('editMessageText', { chat_id: chat, message_id: msgId, parse_mode: 'HTML', text, reply_markup: { inline_keyboard: rows } });
+  return send(chat, text, { reply_markup: { inline_keyboard: rows } });
+}
+
+async function userCard(db, uid, chat, msgId) {
+  const s = await db.collection('users').doc(uid).get();
+  if (!s.exists) return send(chat, 'Client introuvable.');
+  const d = s.data();
+  const deps = (await db.collection('deposits').where('uid', '==', uid).get()).docs.map(x => x.data());
+  const orders = (await db.collection('orders').where('uid', '==', uid).get()).docs.length;
+  const pend = deps.filter(x => x.status === 'pending').length;
+  const validated = deps.filter(x => x.status === 'approved').reduce((n, x) => n + (Number(x.amount) || 0), 0);
+  const text = '👤 <b>' + esc(d.username) + '</b>\n' +
+    '✉️ ' + esc(d.email) + '\n' +
+    '💰 Solde : <b>' + money(d.balance) + '</b>\n' +
+    '📥 Dépôts validés : ' + money(validated) + '\n' +
+    '⏳ Dépôts en attente : ' + pend + '\n' +
+    '🛒 Achats : ' + orders + '\n' +
+    '📅 Inscrit : ' + when(d.createdAt) + '\n' +
+    (d.blocked ? '🚫 <b>Compte bloqué</b>' : '✅ Compte actif');
+  const kb = { inline_keyboard: [
+    [{ text: '➕ Crédit', callback_data: 'us:c:' + uid }, { text: '➖ Débit', callback_data: 'us:d:' + uid }],
+    [{ text: '📜 Historique', callback_data: 'us:h:' + uid }, { text: d.blocked ? '✅ Débloquer' : '🚫 Bloquer', callback_data: 'us:b:' + uid }],
+    [{ text: '⬅️ Liste des clients', callback_data: 'us:p:0' }],
+  ] };
+  if (msgId) return call('editMessageText', { chat_id: chat, message_id: msgId, parse_mode: 'HTML', text, reply_markup: kb });
+  return send(chat, text, { reply_markup: kb });
+}
+
 async function moveBalance({ db, admin, a, rest, chat, from }, sign) {
   const amount = amountOf(a[1]); need(a[0] && amount, 'Format : /' + (sign > 0 ? 'credit' : 'debit') + ' pseudo montant [note]');
   const u = await findUser(db, a[0]); need(u, 'Client introuvable.');
@@ -339,6 +382,33 @@ async function onCallback({ db, admin, cb, chat }) {
   const [kind, x, y] = String(cb.data || '').split(':');
   const ack = text => call('answerCallbackQuery', { callback_query_id: cb.id, text });
   const from = cb.from;
+  if (kind === 'us') {
+    const parts = String(cb.data).split(':'), op = parts[1], uid = parts[2];
+    const mid = cb.message.message_id;
+    if (op === 'p') { await ack(); return userList(db, chat, Number(uid), mid); }
+    if (op === 'v') { await ack(); return userCard(db, uid, chat, mid); }
+    if (op === 'h') {
+      await ack();
+      const q = (await db.collection('transactions').where('uid', '==', uid).get()).docs.map(x => x.data())
+        .sort((a, b) => (b.createdAt ? b.createdAt.toMillis() : 0) - (a.createdAt ? a.createdAt.toMillis() : 0)).slice(0, 10);
+      if (!q.length) return send(chat, 'Aucun mouvement pour ce client.');
+      return sendLong(chat, q.map(r => (r.amount > 0 ? '➕ ' : '➖ ') + money(Math.abs(r.amount)) + ' · ' + esc(r.type) + (r.note ? ' · ' + esc(r.note) : '') + ' → ' + money(r.balanceAfter)), '🧾 <b>Derniers mouvements</b>');
+    }
+    if (op === 'b') {
+      const ref = db.collection('users').doc(uid), s = await ref.get();
+      if (!s.exists) return ack('Introuvable');
+      const val = !s.data().blocked;
+      await ref.update({ blocked: val });
+      await ack(val ? 'Bloqué' : 'Débloqué');
+      return userCard(db, uid, chat, mid);
+    }
+    if (op === 'c' || op === 'd') {
+      await stRef(db, chat).set({ step: 'amount', uid, sign: op === 'c' ? 1 : -1 });
+      await ack();
+      return send(chat, (op === 'c' ? '➕ Crédit' : '➖ Débit') + ' : écris le montant (ex. <code>5000</code>).');
+    }
+    return ack();
+  }
   if (kind === 'dl') {
     const parts = String(cb.data).split(':'), step = parts[1], svc = parts[2], code = parts[3];
     if (step === 's') {
@@ -417,6 +487,16 @@ module.exports = async (req, res) => {
     else if (m && m.text) {
       const tx = m.text.trim();
       const stDoc = await stRef(db, chat).get();
+      if (stDoc.exists && stDoc.data().step === 'amount' && !tx.startsWith('/')) {
+        const st = stDoc.data(), amt = Math.round(Number(tx.replace(/[^\d]/g, '')));
+        await stRef(db, chat).delete();
+        if (!amt) { await send(chat, '⚠️ Montant invalide. Recommence depuis la fiche du client.', { reply_markup: KB }); return res.status(200).send('ok'); }
+        try {
+          const r = await adjust(db, admin, st.uid, st.sign * amt, st.sign > 0 ? 'credit' : 'debit', 'bot', from.id);
+          await send(chat, (st.sign > 0 ? '➕' : '➖') + ' <b>' + esc(r.username) + '</b> : ' + money(r.before) + ' → <b>' + money(r.after) + '</b>', { reply_markup: KB });
+        } catch (e) { await send(chat, '⚠️ ' + esc(e.message), { reply_markup: KB }); }
+        return res.status(200).send('ok');
+      }
       if (stDoc.exists && stDoc.data().step === 'solde' && !tx.startsWith('/')) {
         await stRef(db, chat).delete();
         const u = await findUser(db, tx); 
