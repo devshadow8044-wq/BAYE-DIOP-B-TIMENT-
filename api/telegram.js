@@ -56,7 +56,7 @@ const grid = (items, cols = 2) => { const rows = []; for (let i = 0; i < items.l
 const stRef = (db, chat) => db.collection('admin_state').doc(String(chat));
 
 /* ajoute une liste de numéros pour un service et un pays, renvoie le résumé */
-async function addNumbers(db, admin, svc, code, raws) {
+async function addNumbers(db, admin, svc, code, raws, prices) {
   const dial = DIALS[code];
   let added = 0, dup = 0; const bad = [];
   for (const r of raws) {
@@ -66,7 +66,7 @@ async function addNumbers(db, admin, svc, code, raws) {
     if (!n.startsWith('+' + dial) || !/^\+\d{8,15}$/.test(n)) { bad.push(r); continue; }
     const ex = await db.collection('numbers').where('number', '==', n).limit(1).get();
     if (!ex.empty) { dup++; continue; }
-    await db.collection('numbers').add({ service: svc, country: code, number: n, status: 'available', createdAt: admin.firestore.FieldValue.serverTimestamp() });
+    await db.collection('numbers').add({ service: svc, country: code, number: n, status: 'available', old: prices ? prices.old : null, now: prices ? prices.now : null, createdAt: admin.firestore.FieldValue.serverTimestamp() });
     added++;
   }
   let msg = '✅ <b>' + added + '</b> numéro' + (added > 1 ? 's' : '') + ' ajouté' + (added > 1 ? 's' : '') + '\n📱 ' + svc + ' · ' + flagOf(code) + ' ' + code;
@@ -183,7 +183,7 @@ const CMD = {
     need(/^[a-z0-9_-]{2,30}$/.test(svc) && dial, 'Format : /numero_ajouter service PAYS numéros   (ex. /numero_ajouter tiktok NO +4794869778)');
     const raw = a.slice(2);
     need(raw.length, 'Ajoute au moins un numéro après le pays.');
-    await send(chat, await addNumbers(db, admin, svc, code, raw), { reply_markup: KB });
+    await send(chat, await addNumbers(db, admin, svc, code, raw, null), { reply_markup: KB });
   },
   async numeros({ db, a, chat }) {
     const svc = (a[0] || '').toLowerCase();
@@ -343,7 +343,7 @@ async function onCallback({ db, admin, cb, chat }) {
   const from = cb.from;
   if (kind === 'ad') {
     if (x === 's') { await stRef(db, chat).set({ step: 'country', svc: y }); await ack(); return call('editMessageText', { chat_id: chat, message_id: cb.message.message_id, parse_mode: 'HTML', text: '2️⃣ Choisis le pays :', reply_markup: grid(Object.keys(DIALS).map(c => ({ text: flagOf(c) + ' ' + c + ' +' + DIALS[c], callback_data: 'ad:c:' + c })), 3) }); }
-    if (x === 'c') { await stRef(db, chat).set({ step: 'numbers', svc: (await stRef(db, chat).get()).data().svc, code: y }); await ack(); return send(chat, '3️⃣ Envoie les numéros, un par ligne.\nExemple : 94869778 (le préfixe est ajouté seul).\n\n<i>/annuler pour arrêter</i>'); }
+    if (x === 'c') { await stRef(db, chat).set({ step: 'numbers', svc: (await stRef(db, chat).get()).data().svc, code: y }); await ack(); return send(chat, '3️⃣ <b>Numéros</b>\nEnvoie-les, un par ligne ou séparés par des espaces.\nExemple : 94869778 (le préfixe est ajouté seul).\n\n<i>/annuler pour arrêter</i>'); }
     return ack();
   }
   if (kind === 'menu' && CMD[x]) { await ack(); return CMD[x]({ db, admin, a: [], rest: '', chat, from }); }
@@ -397,11 +397,25 @@ module.exports = async (req, res) => {
         await send(chat, u ? '💰 <b>' + esc(u.data.username) + '</b>\n' + money(u.data.balance) : '❌ Client introuvable.', { reply_markup: KB });
         return res.status(200).send('ok');
       }
-      if (stDoc.exists && stDoc.data().step === 'numbers' && !tx.startsWith('/')) {
+      if (stDoc.exists && ['numbers', 'old', 'now'].includes(stDoc.data().step) && !tx.startsWith('/')) {
         const st = stDoc.data();
-        await stRef(db, chat).delete();
-        const raws = tx.split(/[\s,;]+/).filter(Boolean);
-        await send(chat, await addNumbers(db, admin, st.svc, st.code, raws), { reply_markup: KB });
+        const amt = Math.round(Number(tx.replace(/[^\d]/g, '')));
+        if (st.step === 'numbers') {
+          const raws = tx.split(/[\s,;]+/).filter(Boolean);
+          await stRef(db, chat).set({ step: 'old', svc: st.svc, code: st.code, raws });
+          await send(chat, '4️⃣ <b>Montant barré</b> (ancien prix, ex. <code>1000</code>) :', { reply_markup: KB });
+        } else if (st.step === 'old') {
+          if (!amt) await send(chat, '⚠️ Écris un montant, ex. <code>1000</code>.');
+          else { await stRef(db, chat).set({ ...st, step: 'now', old: amt }); await send(chat, '5️⃣ <b>Montant réel</b> (prix de vente, ex. <code>700</code>) :', { reply_markup: KB }); }
+        } else {
+          if (!amt || amt >= st.old) await send(chat, '⚠️ Le montant réel doit être inférieur au montant barré (' + st.old + ').');
+          else {
+            await stRef(db, chat).delete();
+            const msg = await addNumbers(db, admin, st.svc, st.code, st.raws, { old: st.old, now: amt });
+            const pct = Math.round((st.old - amt) / st.old * 100);
+            await send(chat, msg + '\n💲 ' + money(st.old) + ' → <b>' + money(amt) + '</b> (-' + pct + '%)', { reply_markup: KB });
+          }
+        }
         return res.status(200).send('ok');
       }
       const t = tx.match(/^\/([a-z_]+)(?:@\w+)?\s*([\s\S]*)$/i);
