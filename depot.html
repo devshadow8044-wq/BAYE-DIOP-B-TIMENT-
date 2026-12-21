@@ -204,14 +204,15 @@ const fmtNum=v=>{const d=String(v).replace(/\s/g,'');return d.slice(0,4)+' '+d.s
 AMOUNTS.forEach(v=>{
   const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');
   b.textContent=DPO.fmt(v);
-  b.onclick=()=>{amount=v;inp.value='';document.querySelectorAll('#amounts .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));DPO.tap()};
+  b.onclick=()=>{amount=v;inp.value='';document.querySelectorAll('#amounts .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));DPO.tap();autoGo(1,2)};
   $('#amounts').appendChild(b);
 });
 inp.oninput=()=>{amount=Number(inp.value)||0;document.querySelectorAll('#amounts .chip').forEach(c=>c.setAttribute('aria-pressed','false'))};
+inp.addEventListener('change',()=>{if(amount>0)autoGo(1,2)});
 
 const ph=document.createElement('option');ph.value='';ph.textContent='Choisis ton pays';sel.appendChild(ph);
 COUNTRIES.forEach(c=>{const o=document.createElement('option');o.value=c.code;o.textContent=c.name+' (+'+c.dial+')';sel.appendChild(o)});
-sel.onchange=()=>{country=sel.value||null;refreshMethods();DPO.tap()};
+sel.onchange=()=>{country=sel.value||null;refreshMethods();DPO.tap();if(country)autoGo(2,3)};
 
 function logoFor(btn,m){
   const wrap=btn.querySelector('.lg-wrap'),list=[];
@@ -223,7 +224,7 @@ function logoFor(btn,m){
 }
 document.querySelectorAll('.meth').forEach(b=>{
   logoFor(b,b.dataset.m);
-  b.onclick=()=>{method=b.dataset.m;document.querySelectorAll('.meth').forEach(x=>x.setAttribute('aria-pressed',x===b));showMethod(method);DPO.tap()};
+  b.onclick=()=>{method=b.dataset.m;document.querySelectorAll('.meth').forEach(x=>x.setAttribute('aria-pressed',x===b));showMethod(method);DPO.tap();autoGo(3,4)};
 });
 
 function showMethod(m){
@@ -248,6 +249,16 @@ function refreshMethods(){
   dialEl.textContent=c?'+'+c.dial:'+';
 }
 
+/* passage automatique : après un choix, l'étape suivante s'affiche seule */
+function autoGo(from,to){
+  if(step!==from)return;
+  setTimeout(()=>{if(step===from)show(to)},350);
+}
+$('#payer').addEventListener('input',()=>{
+  const d=$('#payer').value.replace(/\D/g,'');
+  if(d.length>=8&&step===4)autoGo(4,5);
+});
+
 function show(n){
   step=n;
   document.querySelectorAll('[data-step]').forEach(s=>s.hidden=Number(s.dataset.step)!==n);
@@ -255,6 +266,7 @@ function show(n){
   document.querySelectorAll('#prog span').forEach((s,i)=>s.classList.toggle('on',i<n));
   $('#prev').hidden=n===1;$('#nav').hidden=false;
   $('#next').textContent=n===5?'J’ai payé':n===LAST?'Envoyer ma demande':'Continuer';
+  $('#next').hidden=n<5;
   if(n===5){
     const c=cur(),r=recvOf();
     $('#recv').textContent=r?fmtNum(r):'—';
