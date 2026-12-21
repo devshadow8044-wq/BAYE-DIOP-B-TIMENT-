@@ -504,7 +504,8 @@ async function pay(){
         401:['Connexion requise','Reconnecte-toi pour payer.'],
         403:['Compte bloqué','Ton compte ne peut pas payer. Contacte le support.']
       }[r.status]||['Paiement refusé','Le paiement n’a pas pu aboutir. Réessaie dans un instant.'];
-      return DPO.error(E[0],j&&j.detail?E[1]+' ('+j.detail+')':E[1]);
+      const why=j&&j.detail?j.detail:(j&&j.error?j.error:'réponse vide');
+      return DPO.error(E[0],E[1]+' [code '+r.status+' · '+why+']');
     }
     x.orderId=j.orderId;
     setState(true);btn.disabled=false;
