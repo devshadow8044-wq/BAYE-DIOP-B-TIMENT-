@@ -78,19 +78,13 @@ async function addNumbers(db, admin, svc, code, raws, prices) {
 const maskN = n => { const d = String(n).replace(/\D/g, ''); return d.length < 9 ? '+' + d : '+' + d.slice(0, 3) + '••••' + d.slice(-4); };
 
 const KB = { keyboard: [
-  [{ text: '📊 Stats' }, { text: '💳 Dépôts' }],
-  [{ text: '👥 Derniers' }, { text: '🛒 Commandes' }],
-  [{ text: '💲 Prix' }, { text: '➕ Numéro' }],
-  [{ text: '🛠 Services' }, { text: '🗂 Numéros' }],
-  [{ text: '🏆 Top soldes' }, { text: '💰 Solde' }],
-  [{ text: '📢 Annonce' }],
-  [{ text: '📖 Aide' }],
+  [{ text: '➕ Ajouter' }, { text: '🗑 Supprimer' }],
+  [{ text: '🗂 Numéros' }, { text: '💳 Dépôts' }],
+  [{ text: '💰 Solde' }, { text: '📊 Stats' }],
 ], resize_keyboard: true, is_persistent: true };
 const TEXT_MAP = {
-  '📊 Stats': 'stats', '💳 Dépôts': 'depots', '👥 Derniers': 'derniers', '🛒 Commandes': 'commandes',
-  '🛠 Services': 'services', '🏆 Top soldes': 'top', '📖 Aide': 'aide',
-  '➕ Numéro': 'numero_aide', '🗂 Numéros': 'numeros', '💰 Solde': 'solde_aide',
-  '💲 Prix': 'prix_aide', '📢 Annonce': 'annonce_aide',
+  '➕ Ajouter': 'numero_aide', '🗑 Supprimer': 'supp_aide', '🗂 Numéros': 'numeros',
+  '💳 Dépôts': 'depots', '💰 Solde': 'solde_aide', '📊 Stats': 'stats',
 };
 const MENU = { reply_markup: { inline_keyboard: [
   [{ text: '📊 Stats', callback_data: 'menu:stats' }, { text: '💳 Dépôts', callback_data: 'menu:depots' }],
@@ -173,6 +167,10 @@ const CMD = {
   async solde({ db, a, chat }) {
     const u = await findUser(db, a[0]); need(u, 'Client introuvable.');
     await send(chat, '💰 <b>' + esc(u.data.username) + '</b>\n' + money(u.data.balance), { reply_markup: KB });
+  },
+  async supp_aide({ chat }) {
+    const b = SVCS.map(([k, l]) => ({ text: l, callback_data: 'dl:s:' + k }));
+    await send(chat, '🗑 <b>Supprimer un numéro</b>\nChoisis le service :', { reply_markup: grid(b) });
   },
   async annuler({ db, chat }) { await stRef(db, chat).delete().catch(() => {}); await send(chat, '↩️ Annulé.', { reply_markup: KB }); },
   async numero_aide_ancien({ chat }) {
@@ -341,6 +339,34 @@ async function onCallback({ db, admin, cb, chat }) {
   const [kind, x, y] = String(cb.data || '').split(':');
   const ack = text => call('answerCallbackQuery', { callback_query_id: cb.id, text });
   const from = cb.from;
+  if (kind === 'dl') {
+    const parts = String(cb.data).split(':'), step = parts[1], svc = parts[2], code = parts[3];
+    if (step === 's') {
+      const q = await db.collection('numbers').where('status', '==', 'available').get();
+      const countries = {};
+      q.docs.forEach(d => { const x = d.data(); if (x.service === svc) countries[x.country] = (countries[x.country] || 0) + 1; });
+      await ack();
+      const keys = Object.keys(countries);
+      if (!keys.length) return send(chat, 'Aucun numéro disponible pour ce service.', { reply_markup: KB });
+      return call('editMessageText', { chat_id: chat, message_id: cb.message.message_id, parse_mode: 'HTML', text: '🌍 Choisis le pays :', reply_markup: grid(keys.map(c => ({ text: flagOf(c) + ' ' + c + ' (' + countries[c] + ')', callback_data: 'dl:c:' + svc + ':' + c })), 2) });
+    }
+    if (step === 'c') {
+      const q = await db.collection('numbers').where('status', '==', 'available').get();
+      const rows = q.docs.filter(d => d.data().service === svc && d.data().country === code);
+      await ack();
+      if (!rows.length) return send(chat, 'Plus aucun numéro ici.', { reply_markup: KB });
+      return call('editMessageText', { chat_id: chat, message_id: cb.message.message_id, parse_mode: 'HTML', text: '🗑 Touche un numéro pour le supprimer :', reply_markup: grid(rows.map(d => ({ text: maskN(d.data().number), callback_data: 'dl:n:' + d.id })), 2) });
+    }
+    if (step === 'n') {
+      const ref = db.collection('numbers').doc(svc);
+      const snap = await ref.get();
+      if (!snap.exists) return ack('Introuvable');
+      await ref.update({ status: 'removed' });
+      await ack('Supprimé');
+      return call('editMessageText', { chat_id: chat, message_id: cb.message.message_id, parse_mode: 'HTML', text: '✅ Numéro supprimé.', reply_markup: KB });
+    }
+    return ack();
+  }
   if (kind === 'ad') {
     if (x === 's') { await stRef(db, chat).set({ step: 'country', svc: y }); await ack(); return call('editMessageText', { chat_id: chat, message_id: cb.message.message_id, parse_mode: 'HTML', text: '2️⃣ Choisis le pays :', reply_markup: grid(Object.keys(DIALS).map(c => ({ text: flagOf(c) + ' ' + c + ' +' + DIALS[c], callback_data: 'ad:c:' + c })), 3) }); }
     if (x === 'c') { await stRef(db, chat).set({ step: 'numbers', svc: (await stRef(db, chat).get()).data().svc, code: y }); await ack(); return send(chat, '3️⃣ <b>Numéros</b>\nEnvoie-les, un par ligne ou séparés par des espaces.\nExemple : 94869778 (le préfixe est ajouté seul).\n\n<i>/annuler pour arrêter</i>'); }
