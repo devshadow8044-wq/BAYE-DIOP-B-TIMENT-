@@ -303,6 +303,7 @@ function check(n){
   if(n===4&&pay.value.replace(/\D/g,'').length<6)return DPO.error('Numéro incomplet','Saisis le numéro complet qui enverra le paiement.');
   if(n===6){
     const r=$('#ref').value.trim();
+    if(!r)return DPO.error('ID manquant','Entre l’ID de ta transaction pour envoyer ta demande. Il est dans ton SMS ou ton reçu.');
     if(!/^[A-Za-z0-9-]{8,30}$/.test(r))return DPO.error('ID invalide','Un ID de transaction contient 8 à 30 lettres ou chiffres, sans espace. Vérifie ton reçu.');
     if((r.match(/\d/g)||[]).length<6)return DPO.error('ID invalide','L’ID doit contenir au moins 6 chiffres. Copie-le depuis ton SMS ou ton reçu.');
   }
@@ -339,6 +340,7 @@ async function send(){
     document.querySelectorAll('[data-step]').forEach(s=>s.hidden=true);
     $('#done-id').textContent=ref;
     $('#s-done').hidden=false;$('#nav').hidden=true;
+    DPO.success('Dépôt envoyé','Ton dépôt est en cours de vérification. Ton solde sera mis à jour dès qu’il est validé.',{duration:4000});
     document.querySelectorAll('#prog span').forEach(s=>s.classList.add('on'));
     window.scrollTo({top:0,behavior:'smooth'});
   }catch(e){
