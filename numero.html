@@ -246,6 +246,7 @@ const PRICE_NUM={tiktok:{NO:{old:1000,now:700}}};
 const BUY_WA='221755545742';
 /* Numéros en direct : ajoutés et vendus depuis le bot Telegram (collection « numbers »). */
 let LIVE={};
+const PRICES_LIVE={};
 const getNums=(svc,code)=>((LIVE[svc]||{})[code])||[];
 const NUMBERS_STATIC={
   /* TikTok – Norvège (+47) : mets ici les 50 numéros au format international, ex. '+4741234567' */
@@ -408,7 +409,8 @@ function startLive(){
   F.onSnapshot(q,snap=>{
     LIVE={};
     snap.forEach(d=>{const x=d.data();if(!x.service||!x.country||!x.number)return;
-      const byS=(LIVE[x.service]=LIVE[x.service]||{});(byS[x.country]=byS[x.country]||[]).push(x.number)});
+      const byS=(LIVE[x.service]=LIVE[x.service]||{});(byS[x.country]=byS[x.country]||[]).push(x.number);
+      if(x.now)PRICES_LIVE[x.number]={old:Number(x.old)||Number(x.now),now:Number(x.now)};});
     refreshLive();
   },err=>{console.error('numbers',err);if(window.DPO)DPO.error('Numéros indisponibles','Le site ne peut pas lire les numéros. Vérifie que firestore.rules est publié.')});
 }
@@ -522,7 +524,7 @@ function pickCountry(c){
   nb.replaceChildren();
   nums.forEach(n=>{
     const r=document.createElement('div');r.className='numrow';
-    const pr=((PRICE_NUM[current&&current.id]||{})[c.code])||null;
+    const pr=(PRICES_LIVE[n]&&PRICES_LIVE[n].now)?PRICES_LIVE[n]:null;
     r.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><div class="nbox"><b></b>'+
       (pr?'<div class="pr"><s></s><strong></strong><em></em></div>':'')+'</div><button type="button" class="btn buy-n" style="height:38px;padding:0 16px;font-size:13.5px">Acheter</button>';
     r.querySelector('.nbox > b').textContent=maskNumber(n);
