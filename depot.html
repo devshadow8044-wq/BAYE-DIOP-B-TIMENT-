@@ -119,8 +119,10 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
     <div class="sum"><div><span>Montant</span><b id="s-amt">—</b></div><div><span>Pays</span><b id="s-ctry">—</b></div><div><span>Moyen</span><b id="s-meth">—</b></div></div>
     <div class="acct">
       <div class="mname" id="acct-m">WAVE</div>
+      <div class="nm">Nom du compte</div>
+      <div class="nm"><b>DEV PAPINO</b></div>
+      <div class="nm" style="margin-top:10px">Numéro à utiliser</div>
       <span class="num" id="recv">—</span>
-      <div class="nm">Nom : <b>DEV PAPINO</b></div>
       <button class="btn copy-ok" id="copy" type="button">Copier le numéro</button>
     </div>
     <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Envoie exactement le montant affiché, au nom <b>DEV PAPINO</b>. Une différence de montant retarde la validation.</span></div>
@@ -134,7 +136,7 @@ select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns=
       <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
       <input id="ref" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="ID ou numéro du reçu">
     </div>
-    <div class="refbox">Tu le trouves dans le SMS ou le reçu de confirmation après ton paiement. Il ressemble souvent à une suite de chiffres et de lettres.</div>
+    <div class="refbox"><b style="color:var(--text)">Où le trouver :</b> dans le SMS de confirmation ou le reçu, juste après « ID » ou « Transaction ». 8 à 30 caractères, sans espace.</div>
     <div class="safe"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Sans cet ID, ton dépôt peut prendre plus de temps à être vérifié.</span></div>
   </section>
 
@@ -175,12 +177,12 @@ const COUNTRIES=[
   {code:'NE',name:'Niger',dial:'227',wave:false,om:true},
   {code:'MG',name:'Madagascar',dial:'261',wave:false,om:true},
   {code:'CD',name:'RD Congo',dial:'243',wave:false,om:true},
-  {code:'UG',name:'Ouganda',dial:'256',wave:true,om:false}
+  {code:'UG',name:'Ouganda',dial:'256',wave:true,om:true}
 ];
 /* Numéros de réception par moyen et pays. Ajoute une ligne quand tu as le numéro d'un pays. */
 const RECEIVE={
-  'Wave':{SN:'+221 755545742'},
-  'Orange Money':{SN:'+221 711192303'}
+  'Wave':{all:'+221 755545742'},
+  'Orange Money':{all:'+221 711192303'}
 };
 const NAME='DEV PAPINO';
 const AMOUNTS=[500,1000,2000,5000,10000];
@@ -196,7 +198,7 @@ let step=1,amount=0,method=null,country=null,doneId='';
 const inp=$('#amt'),sel=$('#country'),pay=$('#payer'),dialEl=$('#dial');
 const mBtn=m=>document.querySelector('.meth[data-m="'+m+'"]');
 const cur=()=>COUNTRIES.find(x=>x.code===country);
-const recvOf=()=>((RECEIVE[method]||{})[country]||'');
+const recvOf=()=>{const m=RECEIVE[method]||{};return m.all||m[country]||''};
 
 AMOUNTS.forEach(v=>{
   const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');
@@ -267,7 +269,11 @@ function check(n){
   if(n===2&&!country)return DPO.error('Pays requis','Sélectionne le pays où tu te trouves.');
   if(n===3&&!method)return DPO.error('Moyen requis','Sélectionne Wave ou Orange Money.');
   if(n===4&&pay.value.replace(/\D/g,'').length<6)return DPO.error('Numéro incomplet','Saisis le numéro complet qui enverra le paiement.');
-  if(n===6&&$('#ref').value.trim().length<6)return DPO.error('ID requis','Entre l’ID ou le numéro du reçu (au moins 6 caractères).');
+  if(n===6){
+    const r=$('#ref').value.trim();
+    if(!/^[A-Za-z0-9-]{8,30}$/.test(r))return DPO.error('ID invalide','Un ID de transaction contient 8 à 30 lettres ou chiffres, sans espace. Vérifie ton reçu.');
+    if((r.match(/\d/g)||[]).length<6)return DPO.error('ID invalide','L’ID doit contenir au moins 6 chiffres. Copie-le depuis ton SMS ou ton reçu.');
+  }
   return true;
 }
 $('#next').onclick=async()=>{
