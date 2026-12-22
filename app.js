@@ -160,7 +160,7 @@ function showBubble(a){
   let b=document.getElementById('pp-bubble');
   if(!b){
     const st=document.createElement('style');
-    st.textContent='#pp-bubble{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:70;width:min(calc(100% - 32px),420px);font-family:Manrope,system-ui,sans-serif;animation:ppIn .35s cubic-bezier(.2,.9,.3,1) both}'
+    st.textContent='#pp-bubble{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:70;width:min(calc(100% - 32px),420px);font-family:Manrope,system-ui,sans-serif;animation:ppIn .35s cubic-bezier(.2,.9,.3,1) both}'
       +'#pp-bubble .pb-pill{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 10px;border-radius:999px;background:rgba(20,12,50,.94);border:1px solid rgba(167,139,250,.55);box-shadow:0 10px 30px rgba(60,30,160,.5),0 0 20px rgba(124,58,237,.25);color:#ece9ff;cursor:pointer}'
       +'#pp-bubble .pb-ic{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#4f46e5);box-shadow:0 0 12px rgba(124,58,237,.6);position:relative}'
       +'#pp-bubble .pb-ic::after{content:"";position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#6ee7b7;box-shadow:0 0 8px #6ee7b7;animation:ppBlink 1.2s infinite}'
@@ -170,7 +170,7 @@ function showBubble(a){
       +'#pp-bubble .pb-x{width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#ece9ff;font-size:16px;cursor:pointer;flex:none}'
       +'#pp-bubble .pb-full{display:none;margin-top:8px;padding:14px 16px;border-radius:20px;background:rgba(20,12,50,.97);border:1px solid rgba(167,139,250,.45);color:#ece9ff;font-size:14px;line-height:1.5;white-space:pre-wrap;box-shadow:0 10px 30px rgba(60,30,160,.5)}'
       +'#pp-bubble.open .pb-full{display:block}'
-      +'@keyframes ppIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}'
+      +'@keyframes ppIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}'
       +'@keyframes ppBlink{0%,100%{opacity:1}50%{opacity:.2}}'
       +'@media (prefers-reduced-motion:reduce){#pp-bubble,#pp-bubble .pb-ic::after{animation:none}}';
     document.head.appendChild(st);
@@ -200,9 +200,8 @@ DPO.ready.then(({user})=>{
   F.onSnapshot(F.doc(DPO.db,'announcements','current'),s=>{
     if(!s.exists())return;
     const a=s.data();if(!a.active||!a.text)return;
-    let seen='';try{seen=localStorage.getItem('dpo_ann')}catch{}
-    if(seen===a.id)return;
-    try{localStorage.setItem('dpo_ann',a.id)}catch{}
+    if(window._ppLastAnn===a.id)return;
+    window._ppLastAnn=a.id;
     showBubble(a);
   },()=>{});
 });
