@@ -154,6 +154,59 @@ DPO.ready=(async()=>{
   return {user,profile};
 })();
 
+
+/* petite bulle de notification au-dessus de la barre du bas (annonces de l'admin) */
+function showBubble(a){
+  let b=document.getElementById('pp-bubble');
+  if(!b){
+    const st=document.createElement('style');
+    st.textContent='#pp-bubble{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:70;width:min(calc(100% - 32px),420px);font-family:Manrope,system-ui,sans-serif;animation:ppIn .35s cubic-bezier(.2,.9,.3,1) both}'
+      +'#pp-bubble .pb-pill{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 10px;border-radius:999px;background:rgba(20,12,50,.94);border:1px solid rgba(167,139,250,.55);box-shadow:0 10px 30px rgba(60,30,160,.5),0 0 20px rgba(124,58,237,.25);color:#ece9ff;cursor:pointer}'
+      +'#pp-bubble .pb-ic{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#4f46e5);box-shadow:0 0 12px rgba(124,58,237,.6);position:relative}'
+      +'#pp-bubble .pb-ic::after{content:"";position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#6ee7b7;box-shadow:0 0 8px #6ee7b7;animation:ppBlink 1.2s infinite}'
+      +'#pp-bubble .pb-ic svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
+      +'#pp-bubble .pb-t{flex:1;min-width:0;font-size:13px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      +'#pp-bubble .pb-t b{display:block;font-size:11.5px;color:#d9a9ff;letter-spacing:.04em;text-transform:uppercase}'
+      +'#pp-bubble .pb-x{width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#ece9ff;font-size:16px;cursor:pointer;flex:none}'
+      +'#pp-bubble .pb-full{display:none;margin-top:8px;padding:14px 16px;border-radius:20px;background:rgba(20,12,50,.97);border:1px solid rgba(167,139,250,.45);color:#ece9ff;font-size:14px;line-height:1.5;white-space:pre-wrap;box-shadow:0 10px 30px rgba(60,30,160,.5)}'
+      +'#pp-bubble.open .pb-full{display:block}'
+      +'@keyframes ppIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}'
+      +'@keyframes ppBlink{0%,100%{opacity:1}50%{opacity:.2}}'
+      +'@media (prefers-reduced-motion:reduce){#pp-bubble,#pp-bubble .pb-ic::after{animation:none}}';
+    document.head.appendChild(st);
+    b=document.createElement('div');b.id='pp-bubble';b.hidden=true;
+    b.innerHTML='<div class="pb-pill" role="button" tabindex="0"><span class="pb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="pb-t"><b>Annonce</b><span class="pb-txt"></span></span><button class="pb-x" type="button" aria-label="Fermer">×</button></div><div class="pb-full"></div>';
+    document.body.appendChild(b);
+    const pill=b.querySelector('.pb-pill');
+    pill.addEventListener('click',e=>{if(e.target.closest('.pb-x'))return;b.classList.toggle('open')});
+    b.querySelector('.pb-x').addEventListener('click',e=>{e.stopPropagation();b.hidden=true;b.classList.remove('open')});
+  }
+  b.querySelector('.pb-txt').textContent=a.text;
+  b.querySelector('.pb-full').textContent=a.text;
+  b.classList.remove('open');b.hidden=false;
+  if(window.DPO&&DPO.tap)DPO.tap();
+}
+/* données en direct : solde du client, blocage et annonces envoyées depuis le bot Telegram */
+DPO.watch=cb=>{(DPO._cbs=DPO._cbs||[]).push(cb);if(DPO.profile)cb(DPO.profile)};
+DPO.ready.then(({user})=>{
+  if(!user)return;
+  const {F}=DPO.fb;let blockedShown=false;
+  F.onSnapshot(F.doc(DPO.db,'users',user.uid),s=>{
+    if(!s.exists())return;
+    const prof=s.data();DPO.profile=prof;
+    (DPO._cbs||[]).forEach(f=>{try{f(prof)}catch{}});
+    if(prof.blocked&&!blockedShown){blockedShown=true;DPO.error('Compte bloqué','Contacte le support.',{duration:0}).then(()=>DPO.logout())}
+  },()=>{});
+  F.onSnapshot(F.doc(DPO.db,'announcements','current'),s=>{
+    if(!s.exists())return;
+    const a=s.data();if(!a.active||!a.text)return;
+    let seen='';try{seen=localStorage.getItem('dpo_ann')}catch{}
+    if(seen===a.id)return;
+    try{localStorage.setItem('dpo_ann',a.id)}catch{}
+    showBubble(a);
+  },()=>{});
+});
+
 /* barre à 4 boutons */
 const P={
   accueil:'<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
