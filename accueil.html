@@ -27,11 +27,11 @@
   </section>
 
   <section class="card">
-    <h2>Mes numéros</h2>
-    <div class="empty">
-      <svg class="ic" width="34" height="34" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><br>
-      Aucun numéro pour l'instant.<br>Appuie sur Service pour en prendre un.
-    </div>
+    <h2>Disponibles maintenant</h2>
+    <p class="sub" style="font-size:13px;margin-top:4px">Les services avec des numéros prêts à être utilisés.</p>
+    <div id="dispo" class="list" style="margin-top:12px"></div>
+    <div id="dispo-empty" class="empty" hidden>Aucun numéro disponible pour le moment.<br>Reviens bientôt.</div>
+    <a class="btn" href="numero.html" style="margin-top:14px;width:100%">Voir tous les numéros</a>
   </section>
 </main>
 
@@ -39,10 +39,41 @@
 <script src="nav.js"></script>
 <script>
 const $=s=>document.querySelector(s);
+/* numéros disponibles, pour tout le monde (lecture seule, en direct) */
+const SVC_LABEL={whatsapp:'WhatsApp',telegram:'Telegram',tiktok:'TikTok',facebook:'Facebook',instagram:'Instagram'};
+function showDispo(){
+  if(!window.DPO||!DPO.db)return setTimeout(showDispo,300);
+  const {F}=DPO.fb;
+  F.onSnapshot(F.query(F.collection(DPO.db,'numbers'),F.where('status','==','available')),snap=>{
+    const by={};
+    snap.forEach(d=>{const x=d.data();if(!x.service)return;by[x.service]=(by[x.service]||0)+1});
+    const box=$('#dispo'),empty=$('#dispo-empty');
+    box.replaceChildren();
+    const keys=Object.keys(by);
+    empty.hidden=keys.length>0;
+    keys.forEach(k=>{
+      const el=document.createElement('a');el.className='item';el.href='numero.html';el.style.textDecoration='none';
+      const av=document.createElement('div');av.className='av';av.textContent=(SVC_LABEL[k]||k)[0].toUpperCase();
+      const tx=document.createElement('div');tx.className='txt';
+      const b=document.createElement('b');b.textContent=SVC_LABEL[k]||k;
+      const sp=document.createElement('span');sp.className='live';sp.textContent=by[k]+' online';
+      tx.append(b,sp);el.append(av,tx);box.appendChild(el);
+    });
+  },()=>{$('#dispo-empty').hidden=false});
+}
 DPO.ready.then(({user,profile})=>{
   if(!user)return;
+  showDispo();
   $('#hello').textContent='Salut, '+profile.username;
   DPO.count($('#bal'),profile.balance);
+  let prev=Number(profile.balance)||0;
+  DPO.watch(p=>{
+    const n=Number(p.balance)||0;
+    if(n===prev)return;
+    $('#bal').textContent=DPO.fmt(n);
+    if(n>prev)DPO.success('Solde crédité','+ '+DPO.fmt(n-prev)+'. Nouveau solde : '+DPO.fmt(n));
+    prev=n;
+  });
 });
 </script>
 </body>
