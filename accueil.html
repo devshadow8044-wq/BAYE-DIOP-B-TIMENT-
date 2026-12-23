@@ -53,7 +53,11 @@ function showDispo(){
     empty.hidden=keys.length>0;
     keys.forEach(k=>{
       const el=document.createElement('a');el.className='item';el.href='numero.html';el.style.textDecoration='none';
-      const av=document.createElement('div');av.className='av';av.textContent=(SVC_LABEL[k]||k)[0].toUpperCase();
+      const av=document.createElement('img');av.alt=SVC_LABEL[k]||k;av.width=52;av.height=52;
+      av.style.cssText='width:52px;height:52px;flex:none;object-fit:contain;filter:drop-shadow(0 0 10px rgba(124,58,237,.45))';
+      const letter=document.createElement('div');letter.className='av';letter.textContent=(SVC_LABEL[k]||k)[0].toUpperCase();
+      av.onerror=()=>av.replaceWith(letter.cloneNode(true));
+      av.src='icons/services/'+k+'.png';
       const tx=document.createElement('div');tx.className='txt';
       const b=document.createElement('b');b.textContent=SVC_LABEL[k]||k;
       const sp=document.createElement('span');sp.className='live';sp.textContent=by[k]+' online';
