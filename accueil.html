@@ -10,6 +10,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+.ticker{overflow:hidden;position:relative;border-radius:999px;border:1px solid var(--line);background:rgba(5,3,15,.6);padding:10px 0;margin:6px 0 4px}
+.ticker::before,.ticker::after{content:"";position:absolute;top:0;bottom:0;width:36px;z-index:1;pointer-events:none}
+.ticker::before{left:0;background:linear-gradient(90deg,#05030f,transparent)}
+.ticker::after{right:0;background:linear-gradient(270deg,#05030f,transparent)}
+.ticker-track{display:flex;gap:28px;width:max-content;animation:tick 28s linear infinite;padding-left:16px}
+.ticker:hover .ticker-track{animation-play-state:paused}
+.tk{display:flex;align-items:center;gap:8px;white-space:nowrap;font:600 13px Manrope,sans-serif;color:var(--text)}
+.tk i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
+.tk b{color:var(--lav);font-weight:700}
+.tk span{color:var(--muted)}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.ticker-track{animation:none}}
+</style>
 </head>
 <body data-page="accueil">
 <main class="page">
@@ -27,7 +41,9 @@
   </section>
 
   <section class="card">
-    <h2>Disponibles maintenant</h2>
+    <a class="btn" href="numero.html" style="width:100%;height:60px;font-size:17px;margin-bottom:6px">Voir les numéros</a>
+
+    <h2 style="margin-top:18px">Disponibles maintenant</h2>
     <p class="sub" style="font-size:13px;margin-top:4px">Les services avec des numéros prêts à être utilisés.</p>
     <div id="dispo" class="list" style="margin-top:12px"></div>
     <div id="dispo-empty" class="empty" hidden>Aucun numéro disponible pour le moment.<br>Reviens bientôt.</div>
